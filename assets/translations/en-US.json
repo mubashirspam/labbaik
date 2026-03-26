@@ -1,0 +1,114 @@
+{
+
+  "common": {
+    "skip": "Skip",
+    "continue": "Continue"
+  },
+  "auth": {
+    "common": {
+      "or": "or",
+      "google": "Google",
+      "apple": "Apple"
+    },
+    "permission": {
+      "location_title": "Allow Location Access",
+      "location_message": "Enable Location in your Device for\nbetter Experience. Turn on your Precis\n Location Permission.",
+      "location_enable": "Enable Location"
+    },
+    "onboarding": {
+      "skip": "Skip",
+      "next": "Next",
+      "get_started": "Get Started",
+      "slide1_title": "Shop Online\nProducts",
+      "slide1_body": "Discover amazing deals & discounts at your\nfingertips.",
+      "slide2_title": "Fast Delivery\nService",
+      "slide2_body": "Get your orders delivered quickly right to\nyour door.",
+      "slide3_title": "Easy & Secure\nPayment",
+      "slide3_body": "Pay safely with multiple payment options\navailable."
+    },
+    "language": {
+      "title": "Select Language",
+      "subtitle": "Choose your preferred language to continue.",
+      "continue": "Continue"
+    },
+    "login": {
+      "lets_you_in": "Lets you in",
+      "continue_email": "Continue with Email",
+      "no_account": "Create a Labbaik Account? ",
+      "register_link": "Register",
+      "login": "Login",
+      "email_hint": "Enter Email ID",
+      "password_hint": "Password",
+      "forgot_password": "Forgot Password?",
+      "remember_me": "Remember me"
+    },
+    "register": {
+      "title": "Register",
+      "email_hint": "Enter Email ID",
+      "password_hint": "Password",
+      "terms_prefix": "I Agree to ",
+      "terms_of_use": "Terms of Use",
+      "terms_and": " and ",
+      "privacy_policy": "Privacy Policy",
+      "btn": "Register",
+      "have_account": "Already have a Labbaik Account? ",
+      "login_link": "Login",
+      "become_vendor": "Become a Vendor? ",
+      "vendor_link": "Register"
+    },
+    "forgot": {
+      "title": "Forgot Password?",
+      "subtitle": "Select which contact details should we use to reset your password.",
+      "email_hint": "Email address",
+      "btn": "Send Reset Code"
+    },
+    "otp": {
+      "title": "Enter Verification Code",
+      "subtitle": "We will send you a One Time Passcode via {email}",
+      "resend_prefix": "Resend Code in ",
+      "resend_link": "Resend",
+      "verify_btn": "Verify"
+    },
+    "new_password": {
+      "title": "Create New Password",
+      "subtitle": "Your new password must be different from previous used passwords.",
+      "password_hint": "New Password",
+      "confirm_hint": "Confirm Password",
+      "hint_8_chars": "At least 8 characters",
+      "hint_number": "At least 1 number",
+      "hint_upper_special": "At least 1 upper case and 1 special character",
+      "btn": "Confirm"
+    },
+    "password_success": {
+      "title": "Password Changed",
+      "subtitle": "Password changed successfully, you can login again with a new password",
+      "back_btn": "Back to Login"
+    },
+    "enter_details": {
+      "title": "Enter your details",
+      "subtitle": "Please ensure your name matched your valid ID card.",
+      "first_name": "Enter First Name",
+      "last_name": "Enter Last Name",
+      "dob": "dd/mm/yyyy (Optional)",
+      "phone": "Mobile Number",
+      "male": "Male",
+      "female": "Female",
+      "optional": "(Optional)",
+      "offers": "Yes, I love to receive offers and discounts",
+      "save_btn": "Save"
+    },
+    "welcome": {
+      "title": "Welcome to Labbaik",
+      "subtitle": "Your account is ready to use. You will be redirected to the Home Page in a few seconds."
+    }
+  },
+  "error": {
+    "something_went_wrong": "Something went wrong.",
+    "login_failed": "Login failed",
+    "registration_failed": "Registration failed.",
+    "terms_agree": "Please agree to the Terms of Use.",
+    "invalid_otp": "Invalid verification code.",
+    "reset_failed": "Failed to reset password.",
+    "save_failed": "Failed to save details."
+  }
+}
