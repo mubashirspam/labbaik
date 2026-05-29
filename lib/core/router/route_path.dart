@@ -1,3 +1,5 @@
+import 'package:labbaik/core/router/app_router.dart';
+
 abstract class RoutePath {
   RoutePath._();
 
@@ -12,22 +14,49 @@ abstract class RoutePath {
   static const String otp = '/otp';
   static const String newPassword = '/new-password';
   static const String passwordSuccess = '/password-success';
-  static const String enterDetails = '/enter-details';
+  static String enterDetails(String email) => '/enter-details?email=$email';
+  static const String selectCountry = '/select-country';
   static const String welcome = '/welcome';
 
   // ── Main app ───────────────────────────────
-  static const String home = '/home';
-  static const String homeFilter = '/home/filter';
-  static const String categories = '/home/categories';
-  static const String search = '/home/search';
-  static const String location = '/location';
-  static const String sideMenu = '/menu';
+  static String dashboard(int tabIndex) => '/dashboard?t=$tabIndex';
+  static String foodAndGrocery(int tabIndex) =>
+      '/dashboard/foodandgrocery?t=$tabIndex';
+
+  static const String profile = '/dashboard/profile';
+  static const String categories = '/dashboard/categories';
+  // static const String search = '/dashboard/search';
+  static const String location = '/dashboard/location';
+  static const String sideMenu = '/dashboard/menu';
 
   // ── Restaurant ─────────────────────────────
-  static const String restaurant = '/restaurant';
-  static const String restaurantDetails = '/restaurant/details';
-  static const String restaurantReview = '/restaurant/review';
-  static const String restaurantReply = '/restaurant/reply';
-  static const String customized = '/restaurant/customized';
-  static const String addDish = '/restaurant/add-dish';
+  static String restaurant(String id) =>
+      '/dashboard/foodandgrocery/restaurant?id=$id';
+  static String menu(String menuId) =>
+      '/dashboard/foodandgrocery/restaurant/menu?menuId=$menuId';
+  // static String restaurantSearch() =>
+  //     '/dashboard/foodandgrocery/restaurant/search';
+
+  static const String restaurantDetails =
+      '/dashboard/foodandgrocery/restaurant/details';
+  static const String restaurantReview =
+      '/dashboard/foodandgrocery/restaurant/review';
+  static const String restaurantInfo =
+      '/dashboard/foodandgrocery/restaurant/info';
+  static const String customized =
+      '/dashboard/foodandgrocery/restaurant/customized';
+  static const String addDish = '/dashboard/foodandgrocery/restaurant/add-dish';
+
+  static String _appendToCurrentPath(String newPath) {
+    final newPathUri = Uri.parse(newPath);
+    final currentUri = appRouter.routeInformationProvider.value.uri;
+    Map<String, dynamic> params = Map.of(currentUri.queryParameters);
+    params.addAll(newPathUri.queryParameters);
+    Uri? loc = Uri(
+      path: '${currentUri.path}/${newPathUri.path}'.replaceAll('//', '/'),
+      queryParameters: params,
+    );
+
+    return loc.toString();
+  }
 }

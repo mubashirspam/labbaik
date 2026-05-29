@@ -25,31 +25,11 @@ class _LoginHomeScreenState extends ConsumerState<LoginHomeScreen> {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
   }
 
-  void _listenToAuthState(AuthState state) {
-    final loginResponse = state.loginResponse;
-
-    if (loginResponse.isCompleted && loginResponse.data != null) {
-      context.go(RoutePath.home);
-    } else if (loginResponse.isError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(loginResponse.error?.message ?? 'Login failed'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authProvider).state;
-
-    ref.listen<AuthState>(
-      Provider((ref) => ref.watch(authProvider).state),
-      (_, next) => _listenToAuthState(next),
+    final isLoading = ref.watch(
+      authNotifierProvider.select((s) => s.isLoading),
     );
-
-    final isLoading = authState.isLoading;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -110,17 +90,17 @@ class _Illustration extends StatelessWidget {
       width: double.infinity,
       child: Stack(
         children: [
-          Image.asset(
-            'assets/images/onboarding_bg.png',
-            fit: BoxFit.fitWidth,
-            alignment: Alignment.bottomCenter,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-          ),
+          // Image.asset(
+          //   'assets/images/onboarding_bg.png',
+          //   fit: BoxFit.fitWidth,
+          //   alignment: Alignment.bottomCenter,
+          //   errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          // ),
           Image.asset(
             'assets/images/login_bike.png',
             fit: BoxFit.fitWidth,
             alignment: Alignment.bottomCenter,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
         ],
       ),
@@ -180,7 +160,6 @@ class _BottomSheet extends ConsumerWidget {
     );
   }
 }
-
 
 class _OrDivider extends StatelessWidget {
   const _OrDivider();

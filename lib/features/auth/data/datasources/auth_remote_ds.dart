@@ -1,31 +1,28 @@
+import 'dart:developer';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/api_error_handler.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/error/exceptions.dart';
-import '../models/auth_response_model.dart';
-import '../models/user_model.dart';
-import '../../domain/entities/auth_tokens.dart';
+import '../models/model.dart';
 
 abstract class AuthRemoteDataSource {
-  Future<AuthResponseModel> login({
-    required String email,
-    required String password,
-  });
+  Future<LoginModel> login({required String email, required String password});
 
-  Future<AuthResponseModel> register({
+  Future<RegisterModel> register({
     required String email,
     required String password,
-    String? name,
-    String? phone,
   });
 
   Future<void> logout(String accessToken);
 
-  Future<UserModel> getCurrentUser(String accessToken);
-
-  Future<AuthTokens> refreshToken(String refreshToken);
+  Future<UserModel> getCurrentUser({
+    required String accessToken,
+    required String userId,
+    required String email,
+  });
 
   Future<void> forgotPassword(String email);
 
@@ -36,9 +33,7 @@ abstract class AuthRemoteDataSource {
 
   Future<UserModel> updateProfile({
     required String accessToken,
-    String? name,
-    String? phone,
-    String? avatar,
+    required UpdateProfileRequestModel payload,
   });
 
   Future<void> changePassword({
@@ -47,9 +42,14 @@ abstract class AuthRemoteDataSource {
     required String newPassword,
   });
 
-  Future<bool> verifyEmail(String token);
+  Future<bool> verifyEmail(String token, String userId);
 
   Future<void> resendVerificationEmail(String accessToken);
+
+  Future<LoginModel> signInWithGoogle({
+    required String idToken,
+    required String accessToken,
+  });
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -58,7 +58,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl(this._dioClient);
 
   @override
-  Future<AuthResponseModel> login({
+  Future<LoginModel> login({
     required String email,
     required String password,
   }) async {
@@ -69,9 +69,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return AuthResponseModel.fromJson(
-          response.data as Map<String, dynamic>,
-        );
+        return LoginModel.fromJson(response.data as Map<String, dynamic>);
       } else {
         throw ServerException(
           message: response.data['message'] ?? 'Login failed',
@@ -84,27 +82,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<AuthResponseModel> register({
+  Future<RegisterModel> register({
     required String email,
     required String password,
-    String? name,
-    String? phone,
   }) async {
     try {
       final response = await _dioClient.post(
         ApiEndpoints.register,
-        data: {
-          'email': email,
-          'password': password,
-          if (name != null) 'name': name,
-          if (phone != null) 'phone': phone,
-        },
+        data: {'email': email, 'password': password, 'user_type': 'user'},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return AuthResponseModel.fromJson(
-          response.data as Map<String, dynamic>,
-        );
+        return RegisterModel.fromJson(response.data as Map<String, dynamic>);
       } else {
         throw ServerException(
           message: response.data['message'] ?? 'Registration failed',
@@ -129,10 +118,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel> getCurrentUser(String accessToken) async {
+  Future<UserModel> getCurrentUser({
+    required String accessToken,
+    required String userId,
+    required String email,
+  }) async {
     try {
       final response = await _dioClient.get(
-        ApiEndpoints.currentUser,
+        ApiEndpoints.getUserById(userId),
+        data: {'user_email': email},
         options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
       );
 
@@ -141,27 +135,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       } else {
         throw ServerException(
           message: response.data['message'] ?? 'Failed to get user',
-          statusCode: response.statusCode,
-        );
-      }
-    } on DioException catch (e) {
-      throw ApiErrorHandler.handleDioException(e);
-    }
-  }
-
-  @override
-  Future<AuthTokens> refreshToken(String refreshToken) async {
-    try {
-      final response = await _dioClient.post(
-        ApiEndpoints.refreshToken,
-        data: {'refresh_token': refreshToken},
-      );
-
-      if (response.statusCode == 200) {
-        return AuthTokens.fromJson(response.data as Map<String, dynamic>);
-      } else {
-        throw ServerException(
-          message: response.data['message'] ?? 'Token refresh failed',
           statusCode: response.statusCode,
         );
       }
@@ -200,19 +173,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<UserModel> updateProfile({
     required String accessToken,
-    String? name,
-    String? phone,
-    String? avatar,
+    required UpdateProfileRequestModel payload,
   }) async {
     try {
-      final response = await _dioClient.put(
-        ApiEndpoints.updateProfile,
-        data: {
-          if (name != null) 'name': name,
-          if (phone != null) 'phone': phone,
-          if (avatar != null) 'avatar': avatar,
-        },
-        options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
+      final response = await _dioClient.post(
+        ApiEndpoints.updateUserProfile,
+        data: payload.toJson(),
+        // options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
       );
 
       if (response.statusCode == 200) {
@@ -246,11 +213,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<bool> verifyEmail(String token) async {
+  Future<bool> verifyEmail(String otp, userId) async {
     try {
       final response = await _dioClient.post(
-        ApiEndpoints.verifyEmail,
-        data: {'token': token},
+        ApiEndpoints.verifyOtp,
+        data: {"otp": otp, "user_id": userId},
       );
 
       return response.statusCode == 200;
@@ -266,6 +233,30 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         ApiEndpoints.resendVerification,
         options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
       );
+    } on DioException catch (e) {
+      throw ApiErrorHandler.handleDioException(e);
+    }
+  }
+
+  @override
+  Future<LoginModel> signInWithGoogle({
+    required String idToken,
+    required String accessToken,
+  }) async {
+    try {
+      final response = await _dioClient.post(
+        ApiEndpoints.googleLogin,
+        data: {'idToken': idToken, 'accessToken': accessToken},
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return LoginModel.fromJson(response.data as Map<String, dynamic>);
+      } else {
+        throw ServerException(
+          message: response.data['message'] ?? 'Google sign-in failed',
+          statusCode: response.statusCode,
+        );
+      }
     } on DioException catch (e) {
       throw ApiErrorHandler.handleDioException(e);
     }

@@ -18,6 +18,7 @@ class AppTextField extends StatelessWidget {
   final TextInputAction textInputAction;
   final FocusNode? focusNode;
   final Function(String)? onChanged;
+  final Widget? prefxIcon;
 
   const AppTextField({
     super.key,
@@ -34,6 +35,7 @@ class AppTextField extends StatelessWidget {
     this.textInputAction = TextInputAction.next,
     this.focusNode,
     this.onChanged,
+    this.prefxIcon
   });
 
   @override
@@ -56,9 +58,11 @@ class AppTextField extends StatelessWidget {
         filled: true,
         fillColor: AppColors.inputBackground,
         prefix: prefixWidget,
+        prefixIcon: prefxIcon,
         suffixIcon: suffixIcon,
-        contentPadding: EdgeInsets.symmetric(horizontal: 20.w),
-        constraints: BoxConstraints(minHeight: 56.h),
+        contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 17.h),
+
+        // constraints: BoxConstraints(minHeight: 76.h),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(50.r),
           borderSide: BorderSide.none,

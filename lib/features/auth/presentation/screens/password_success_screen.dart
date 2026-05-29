@@ -67,7 +67,7 @@ class _SuccessIllustration extends StatelessWidget {
               width: 72.r,
               height: 72.r,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, _) => Icon(
+              errorBuilder: (_, _, _) => Icon(
                 Icons.lock_outlined,
                 size: 56.r,
                 color: AppColors.textBody,

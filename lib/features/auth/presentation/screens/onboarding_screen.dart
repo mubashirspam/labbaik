@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import 'package:labbaik/core/router/route_path.dart';
 import 'package:labbaik/core/theme/theme.dart';
@@ -111,16 +112,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       },
                       currentPage: _currentPage,
                     ),
-                    SizedBox(
-                      width: double.maxFinite,
-                      height: AppSpacing.buttonHeight,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          context.go(RoutePath.loginHome);
-                        },
-                        child: Text(
-                          'Get Started',
-                          style: AppTextStyles.buttonPrimary,
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 10.h),
+                      child: SizedBox(
+                        width: double.maxFinite,
+                        height: AppSpacing.buttonHeight,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            final status =
+                                await Permission.locationWhenInUse.status;
+                            if (!context.mounted) return;
+                            if (status.isGranted) {
+                              context.go(RoutePath.loginHome);
+                            } else {
+                              context.go(RoutePath.locationPermission);
+                            }
+                          },
+                          child: Text(
+                            'Get Started',
+                            style: AppTextStyles.buttonPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -140,11 +151,11 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SizedBox(
-        width: 205.w,
+        width: 200.w,
         child: SvgPicture.asset(
           'assets/icons/Logo.svg',
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => _LogoFallback(),
+          errorBuilder: (_, _, _) => _LogoFallback(),
         ),
       ),
     );
@@ -185,22 +196,26 @@ class _BottomContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: .start,
+        mainAxisSize: .min,
         spacing: AppSpacing.contentSpacing,
         children: [
           SizedBox(
-            height: 130.h,
+            height: 140.h,
             child: PageView.builder(
               controller: pageController,
               onPageChanged: onPageChanged,
               itemCount: slides.length,
               itemBuilder: (context, index) {
                 return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: .start,
+                  spacing: 10.h,
                   children: [
-                    Text(slides[index].title, style: AppTextStyles.heading1),
-                    SizedBox(height: AppSpacing.contentSpacing),
+                    Text(
+                      slides[index].title,
+                      style: AppTextStyles.heading1.copyWith(height: 0),
+                    ),
+
                     Text(slides[index].body, style: AppTextStyles.bodyLarge),
                   ],
                 );

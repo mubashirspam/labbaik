@@ -18,24 +18,48 @@ class TokenStorage {
     return await _secureStorage.read(key: SecureStorageKeys.accessToken);
   }
 
-  Future<void> saveRefreshToken(String token) async {
-    await _secureStorage.write(
-      key: SecureStorageKeys.refreshToken,
-      value: token,
-    );
+  Future<void> saveUserId(String id) async {
+    await _secureStorage.write(key: SecureStorageKeys.userId, value: id);
   }
 
-  Future<String?> getRefreshToken() async {
-    return await _secureStorage.read(key: SecureStorageKeys.refreshToken);
+  Future<String?> getUserId() async {
+    return await _secureStorage.read(key: SecureStorageKeys.userId);
+  }
+
+  Future<void> saveUserEmail(String email) async {
+    await _secureStorage.write(key: SecureStorageKeys.userEmail, value: email);
+  }
+
+  Future<String?> getUserEmail() async {
+    return await _secureStorage.read(key: SecureStorageKeys.userEmail);
   }
 
   Future<void> deleteTokens() async {
     await _secureStorage.delete(key: SecureStorageKeys.accessToken);
-    await _secureStorage.delete(key: SecureStorageKeys.refreshToken);
+    await _secureStorage.delete(key: SecureStorageKeys.userId);
+    await _secureStorage.delete(key: SecureStorageKeys.userEmail);
   }
 
   Future<bool> hasAccessToken() async {
     return await _secureStorage.containsKey(key: SecureStorageKeys.accessToken);
+  }
+
+  Future<void> saveRememberMe(String email, String password) async {
+    await _secureStorage.write(
+      key: SecureStorageKeys.rememberMe,
+      value: '$email|$password',
+    );
+  }
+
+  Future<(String, String)?> getRememberMe() async {
+    final value = await _secureStorage.read(key: SecureStorageKeys.rememberMe);
+    if (value == null) return null;
+    final parts = value.split('|');
+    return (parts[0], parts[1]);
+  }
+
+  Future<void> deleteRememberMe() async {
+    await _secureStorage.delete(key: SecureStorageKeys.rememberMe);
   }
 }
 

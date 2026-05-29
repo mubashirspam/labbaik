@@ -40,6 +40,7 @@ class DioClient {
   Future<Response> get(
     String path, {
     Map<String, dynamic>? queryParameters,
+     dynamic data,
     Options? options,
   }) async {
     try {
@@ -47,6 +48,7 @@ class DioClient {
         path,
         queryParameters: queryParameters,
         options: options,
+        data:   data,
       );
     } catch (e) {
       rethrow;

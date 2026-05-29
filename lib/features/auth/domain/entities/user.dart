@@ -1,7 +1,8 @@
 class User {
   final String id;
   final String email;
-  final String? name;
+  final String? firstName;
+  final String? lastName;
   final String? phone;
   final String? avatar;
   final DateTime? createdAt;
@@ -10,45 +11,28 @@ class User {
   const User({
     required this.id,
     required this.email,
-    this.name,
+    this.firstName,
+    this.lastName,
     this.phone,
     this.avatar,
     this.createdAt,
     this.updatedAt,
   });
 
-  factory User.fromJson(Map<String, dynamic> json) {
-    return User(
-      id: json['id'] as String,
-      email: json['email'] as String,
-      name: json['name'] as String?,
-      phone: json['phone'] as String?,
-      avatar: json['avatar'] as String?,
-      createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'] as String)
-          : null,
-      updatedAt: json['updated_at'] != null
-          ? DateTime.parse(json['updated_at'] as String)
-          : null,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'email': email,
-      'name': name,
-      'phone': phone,
-      'avatar': avatar,
-      'created_at': createdAt?.toIso8601String(),
-      'updated_at': updatedAt?.toIso8601String(),
-    };
+  String? get name {
+    final first = firstName?.trim();
+    final last = lastName?.trim();
+    if ((first == null || first.isEmpty) && (last == null || last.isEmpty)) {
+      return null;
+    }
+    return '${first ?? ''} ${last ?? ''}'.trim();
   }
 
   User copyWith({
     String? id,
     String? email,
-    String? name,
+    String? firstName,
+    String? lastName,
     String? phone,
     String? avatar,
     DateTime? createdAt,
@@ -57,7 +41,8 @@ class User {
     return User(
       id: id ?? this.id,
       email: email ?? this.email,
-      name: name ?? this.name,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
       phone: phone ?? this.phone,
       avatar: avatar ?? this.avatar,
       createdAt: createdAt ?? this.createdAt,

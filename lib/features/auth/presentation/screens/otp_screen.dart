@@ -7,42 +7,40 @@ import 'package:labbaik/core/router/route_path.dart';
 import 'package:labbaik/core/theme/theme.dart';
 import 'package:labbaik/core/widgets/app_button.dart';
 import 'package:labbaik/core/widgets/app_otp_field.dart';
+import 'package:labbaik/features/auth/presentation/providers/otp_provider.dart';
 
-class OtpScreen extends ConsumerStatefulWidget {
+class OtpScreen extends ConsumerWidget {
   final String email;
   final String flow;
 
   const OtpScreen({super.key, required this.email, required this.flow});
 
   @override
-  ConsumerState<OtpScreen> createState() => _OtpScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final otpNotifier = ref.read(otpProvider.notifier);
+    final otpState = ref.watch(otpProvider);
 
-class _OtpScreenState extends ConsumerState<OtpScreen> {
-  String _otp = '';
-
-  void _onOtpCompleted(String value) {
-    setState(() {
-      _otp = value;
+    ref.listen(otpProvider.select((s) => s.verifyResponse), (previous, next) {
+      if (next.isCompleted &&
+          next.data == true &&
+          !(previous?.isCompleted ?? false)) {
+        if (flow == 'register') {
+          context.pushReplacement(RoutePath.login);
+        } else {
+          context.pushReplacement(RoutePath.newPassword);
+        }
+      } else if (next.isError && !(previous?.isError ?? false)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              next.error?.message ?? 'Verification failed. Please try again.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     });
-  }
 
-  void _onOtpChanged(String value) {
-    setState(() {
-      _otp = value;
-    });
-  }
-
-  void _verify() {
-    if (_otp.length < 4) return;
-
-    context.push(RoutePath.newPassword);
-  }
-
-  void _resend() {}
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -50,7 +48,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         elevation: 0,
         leading: IconButton(
           icon: SvgPicture.asset("assets/icons/Back.svg"),
-          onPressed: () => context.pop(),
+          onPressed: () => context.pushReplacement(RoutePath.login),
         ),
       ),
       body: SafeArea(
@@ -66,7 +64,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               SizedBox(height: 8.h),
 
               Text(
-                'We will send you an One Time Passcode via this\nmail@gmall.com email address',
+                'We will send you an One Time Passcode via this\n$email email address',
                 style: AppTextStyles.bodyLarge,
               ),
 
@@ -74,8 +72,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
               AppOtpField(
                 length: 4,
-                onCompleted: _onOtpCompleted,
-                onChanged: _onOtpChanged,
+                onCompleted: otpNotifier.setOtp,
+                onChanged: otpNotifier.setOtp,
               ),
 
               SizedBox(height: 24.h),
@@ -92,7 +90,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       ),
                       WidgetSpan(
                         child: GestureDetector(
-                          onTap: _resend,
+                          onTap: () => otpNotifier.resend(),
                           child: Text(
                             'Resend',
                             style: AppTextStyles.bodyLarge.copyWith(
@@ -111,7 +109,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
               AppButton(
                 label: 'Verify',
-                onPressed: _otp.length == 4 ? _verify : null,
+                isLoading: otpState.verifyResponse.isLoading,
+                onPressed: otpState.canVerify
+                    ? () => otpNotifier.verify()
+                    : null,
               ),
 
               SizedBox(height: AppSpacing.screenBottom),

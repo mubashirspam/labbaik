@@ -23,7 +23,7 @@ void main() async {
             .toList(),
         path: 'assets/translations',
         fallbackLocale: const Locale('en', 'US'),
-        child: const App(env: EnvConfig.staging),
+        child: App(env: EnvConfig.staging),    
       ),
     ),
   );

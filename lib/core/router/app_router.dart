@@ -1,230 +1,198 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:labbaik/core/router/route_path.dart';
-import 'package:labbaik/features/auth/auth.dart';
 import 'package:labbaik/features/auth/presentation/screens/login_home_screen.dart';
+import 'package:labbaik/features/auth/presentation/screens/profile_screen.dart';
+import 'package:labbaik/features/food_grocery/presentation/screens/food_main_screen.dart';
+import 'package:labbaik/features/food_grocery/presentation/screens/restaurant_search_screen.dart';
+
+import 'package:labbaik/features/main/presentation/screens/main_screen.dart';
 
 import '../../features/auth/presentation/screens/screens.dart';
 import '../../features/home/presentation/screens/screens.dart';
-import '../../features/restaurant/presentation/screens/screens.dart';
+import '../../features/food_grocery/presentation/screens/screens.dart';
+import 'redirect.dart';
+export 'route_path.dart';
 
-// ─── Screen imports ────────────────────────────────────────────────────────
-// Auth, Home, Restaurant
+final appRouter = GoRouter(
+  initialLocation: RoutePath.splash,
+  debugLogDiagnostics: true,
+  redirectLimit: 5,
+  redirect: handleRedirect,
+  errorBuilder: (context, state) => _ErrorScreen(error: state.error),
+  routes: [
+    GoRoute(
+      path: RoutePath.splash,
+      name: 'splash',
+      pageBuilder: (_, _) => _noTransitionPage(const SplashScreen()),
+    ),
 
-// ─── Public routes (no auth required) ──────────────────────────────────────
-const _publicRoutes = {
-  RoutePath.splash,
-  RoutePath.onboarding,
-  RoutePath.locationPermission,
-  RoutePath.login,
-  RoutePath.loginHome,
-  RoutePath.register,
-  RoutePath.forgotPassword,
-  RoutePath.otp,
-  RoutePath.newPassword,
-  RoutePath.passwordSuccess,
-  RoutePath.welcome,
-  RoutePath.enterDetails,
-};
+    GoRoute(
+      path: RoutePath.onboarding,
+      name: 'onboarding',
+      pageBuilder: (_, _) => _slidePage(const OnboardingScreen()),
+    ),
 
-// ─── Router provider ────────────────────────────────────────────────────────
-final appRouterProvider = Provider<GoRouter>((ref) {
-  final authNotifier = ref.watch(authNotifierProvider);
+    GoRoute(
+      path: RoutePath.locationPermission,
+      name: 'locationPermission',
+      pageBuilder: (_, _) => _slidePage(const LocationPermissionScreen()),
+    ),
 
-  return GoRouter(
-    initialLocation: RoutePath.splash,
-    debugLogDiagnostics: false, // set true during dev if needed
-    refreshListenable: authNotifier,
+    GoRoute(
+      path: RoutePath.loginHome,
+      name: 'loginHome',
+      pageBuilder: (_, _) => _slidePage(const LoginHomeScreen()),
+    ),
 
-    // ── Global redirect logic ──────────────────────────────────────────────
-    redirect: (context, state) {
-      final isAuthenticated = authNotifier.state.isAuthenticated;
-      final path = state.matchedLocation;
+    GoRoute(
+      path: RoutePath.login,
+      name: 'login',
+      pageBuilder: (_, _) => _slidePage(const LoginScreen()),
+    ),
 
-      // Still on splash — let SplashScreen handle navigation itself
-      if (path == RoutePath.splash) return null;
+    GoRoute(
+      path: RoutePath.register,
+      name: 'register',
+      pageBuilder: (_, _) => _slidePage(const RegisterScreen()),
+    ),
 
-      // Not authenticated trying to access protected route → send to login
-      if (!isAuthenticated && !_publicRoutes.contains(path)) {
-        return RoutePath.home;
-      }
+    GoRoute(
+      path: RoutePath.forgotPassword,
+      name: 'forgotPassword',
+      pageBuilder: (_, _) => _slidePage(const ForgotPasswordScreen()),
+    ),
 
-      // Authenticated but stuck on an auth screen → send home
-      if (isAuthenticated && _publicRoutes.contains(path)) {
-        return RoutePath.home;
-      }
+    GoRoute(
+      path: RoutePath.otp,
+      name: 'otp',
+      pageBuilder: (_, state) {
+        final email = state.uri.queryParameters['email'] ?? '';
+        final flow = state.uri.queryParameters['flow'] ?? 'verify';
+        return _slidePage(OtpScreen(email: email, flow: flow));
+      },
+    ),
 
-      return null;
-    },
+    GoRoute(
+      path: RoutePath.newPassword,
+      name: 'newPassword',
+      pageBuilder: (_, state) {
+        final token = state.uri.queryParameters['token'] ?? '';
+        return _slidePage(NewPasswordScreen(token: token));
+      },
+    ),
 
-    // ── Error page ─────────────────────────────────────────────────────────
-    errorBuilder: (context, state) => _ErrorScreen(error: state.error),
+    GoRoute(
+      path: RoutePath.passwordSuccess,
+      name: 'passwordSuccess',
+      pageBuilder: (_, _) => _fadePage(const PasswordSuccessScreen()),
+    ),
 
-    // ── Routes ─────────────────────────────────────────────────────────────
-    routes: [
-      // Splash
-      GoRoute(
-        path: RoutePath.splash,
-        name: 'splash',
-        pageBuilder: (_, __) => _noTransitionPage(const SplashScreen()),
-      ),
+    GoRoute(
+      path: RoutePath.welcome,
+      name: 'welcome',
+      pageBuilder: (_, _) => _fadePage(const WelcomeScreen()),
+    ),
 
-      // Onboarding
-      GoRoute(
-        path: RoutePath.onboarding,
-        name: 'onboarding',
-        pageBuilder: (_, __) => _slidePage(const OnboardingScreen()),
-      ),
+    GoRoute(
+      path: '/enter-details',
+      name: 'enterDetails',
+      pageBuilder: (_, state) {
+        final email = state.uri.queryParameters['email'] ?? '';
+        return _slidePage(EnterDetailsScreen(email: email));
+      },
+    ),
 
-      // Location permission
-      GoRoute(
-        path: RoutePath.locationPermission,
-        name: 'locationPermission',
-        pageBuilder: (_, __) => _slidePage(const LocationPermissionScreen()),
-      ),
+    GoRoute(
+      path: '/select-country',
+      name: 'selectCountry',
+      pageBuilder: (_, _) => _slidePage(const SelectCountryScreen()),
+    ),
 
-      // Login Home
-      GoRoute(
-        path: RoutePath.loginHome,
-        name: 'loginHome',
-        pageBuilder: (_, __) => _slidePage(const LoginHomeScreen()),
-      ),
+    GoRoute(
+      path: '/dashboard',
+      pageBuilder: (context, state) {
+        final int tabIndex =
+            int.tryParse(state.uri.queryParameters['t'] ?? '') ?? 0;
 
-      // Login
-      GoRoute(
-        path: RoutePath.login,
-        name: 'login',
-        pageBuilder: (_, __) => _slidePage(const LoginScreen()),
-      ),
+        return _noTransitionPage(MainScreen(tabIndex: tabIndex));
+      },
+      routes: [
+        GoRoute(
+          path: 'foodandgrocery',
+          builder: (context, state) {
+            final int tabIndex =
+                int.tryParse(state.uri.queryParameters['t'] ?? '') ?? 1;
 
-      // Register
-      GoRoute(
-        path: RoutePath.register,
-        name: 'register',
-        pageBuilder: (_, __) => _slidePage(const RegisterScreen()),
-      ),
+            return FoodMainScreen(tabIndex: tabIndex);
+          },
+          routes: [
+            GoRoute(
+              path: 'restaurant',
+              pageBuilder: (_, state) {
+                final id = state.uri.queryParameters['id'] ?? '';
+                return _slidePage(RestaurantScreen(restaurantId: id));
+              },
 
-      // Forgot password
-      GoRoute(
-        path: RoutePath.forgotPassword,
-        name: 'forgotPassword',
-        pageBuilder: (_, __) => _slidePage(const ForgotPasswordScreen()),
-      ),
+              routes: [
+                GoRoute(
+                  path: 'menu',
+                  pageBuilder: (_, state) {
+                    final menuId = state.uri.queryParameters['menuId'] ?? '';
+                    return _slidePage(MenuDetailsScreen(menuId: menuId));
+                  },
+                ),
+                // GoRoute(
+                //   path: 'search',
+                //   pageBuilder: (_, state) {
+                //     return _slidePage(const RestaurantSearchScreen());
+                //   },
+                // ),
+                GoRoute(
+                  path: 'info',
+                  name: 'restaurantInfo',
+                  pageBuilder: (_, _) =>
+                      _slidePage(const RestaurantInfoScreen()),
+                ),
+                GoRoute(
+                  path: 'review',
+                  name: 'restaurantReview',
+                  pageBuilder: (_, _) =>
+                      _slidePage(const RestaurantReviewScreen()),
+                ),
+              ],
+            ),
 
-      // OTP — receives: ?email=xx&flow=verify|forgot_password
-      GoRoute(
-        path: RoutePath.otp,
-        name: 'otp',
-        pageBuilder: (_, state) {
-          final email = state.uri.queryParameters['email'] ?? '';
-          final flow = state.uri.queryParameters['flow'] ?? 'verify';
-          return _slidePage(OtpScreen(email: email, flow: flow));
-        },
-      ),
+            GoRoute(
+              path: RoutePath.restaurantDetails,
+              name: 'restaurantDetails',
+              pageBuilder: (_, _) =>
+                  _slidePage(const RestaurantDetailsScreen()),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: 'profile',
+          pageBuilder: (_, _) => _slidePage(const ProfileScreen()),
+        ),
 
-      // New password — receives: ?token=xx
-      GoRoute(
-        path: RoutePath.newPassword,
-        name: 'newPassword',
-        pageBuilder: (_, state) {
-          final token = state.uri.queryParameters['token'] ?? '';
-          return _slidePage(NewPasswordScreen(token: token));
-        },
-      ),
+        GoRoute(
+          path: 'categories',
 
-      // Password success
-      GoRoute(
-        path: RoutePath.passwordSuccess,
-        name: 'passwordSuccess',
-        pageBuilder: (_, __) => _fadePage(const PasswordSuccessScreen()),
-      ),
+          pageBuilder: (_, _) => _slidePage(const AllCategoriesScreen()),
+        ),
+      ],
+    ),
+  ],
+);
 
-      // Welcome — post-registration success, auto-navigates to enter details
-      GoRoute(
-        path: RoutePath.welcome,
-        name: 'welcome',
-        pageBuilder: (_, __) => _fadePage(const WelcomeScreen()),
-      ),
-
-      // Enter details (post-register profile setup)
-      GoRoute(
-        path: RoutePath.enterDetails,
-        name: 'enterDetails',
-        pageBuilder: (_, __) => _slidePage(const EnterDetailsScreen()),
-      ),
-
-      // ─── HOME ──────────────────────────────────────────────────────────
-      GoRoute(
-        path: RoutePath.home,
-        name: 'home',
-        pageBuilder: (_, __) => _slidePage(const HomeScreen()),
-      ),
-
-      GoRoute(
-        path: RoutePath.homeFilter,
-        name: 'homeFilter',
-        pageBuilder: (_, __) => _slidePage(const HomeFilterScreen()),
-      ),
-
-      GoRoute(
-        path: RoutePath.categories,
-        name: 'categories',
-        pageBuilder: (_, __) => _slidePage(const CategoriesScreen()),
-      ),
-
-      // ─── RESTAURANT ────────────────────────────────────────────────────
-      GoRoute(
-        path: RoutePath.restaurant,
-        name: 'restaurant',
-        pageBuilder: (_, __) => _slidePage(const RestaurantScreen()),
-      ),
-
-      GoRoute(
-        path: RoutePath.restaurantDetails,
-        name: 'restaurantDetails',
-        pageBuilder: (_, __) => _slidePage(const RestaurantDetailsScreen()),
-      ),
-
-      GoRoute(
-        path: RoutePath.restaurantReview,
-        name: 'restaurantReview',
-        pageBuilder: (_, __) => _slidePage(const RestaurantReviewScreen()),
-      ),
-
-      GoRoute(
-        path: RoutePath.restaurantReply,
-        name: 'restaurantReply',
-        pageBuilder: (_, __) => _slidePage(const RestaurantReplyScreen()),
-      ),
-
-      GoRoute(
-        path: RoutePath.customized,
-        name: 'customized',
-        pageBuilder: (_, __) => _slidePage(const CustomizedScreen()),
-      ),
-
-      GoRoute(
-        path: RoutePath.addDish,
-        name: 'addDish',
-        pageBuilder: (_, __) => _slidePage(const AddDishScreen()),
-      ),
-    ],
-  );
-});
-
-// ─── Page transition helpers ────────────────────────────────────────────────
-
-/// No animation — used for splash/fade-in screens
 CustomTransitionPage<void> _noTransitionPage(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
-    transitionsBuilder: (_, __, ___, child) => child,
+    transitionsBuilder: (_, _, _, child) => child,
   );
 }
 
-/// Slide from right — standard push transition
 CustomTransitionPage<void> _slidePage(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
@@ -240,7 +208,6 @@ CustomTransitionPage<void> _slidePage(Widget child) {
   );
 }
 
-/// Fade — used for success/modal-like screens
 CustomTransitionPage<void> _fadePage(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
@@ -253,7 +220,6 @@ CustomTransitionPage<void> _fadePage(Widget child) {
   );
 }
 
-// ─── Fallback error screen ───────────────────────────────────────────────────
 class _ErrorScreen extends StatelessWidget {
   final Exception? error;
   const _ErrorScreen({this.error});

@@ -1,26 +1,20 @@
 import 'package:labbaik/core/core.dart';
-
-import '../entities/user.dart';
-import '../entities/auth_tokens.dart';
+import '../entities/entities.dart';
 
 abstract class AuthRepository {
-  Future<ApiResponse<User>> login({
+  Future<ApiResponse<Login>> login({
     required String email,
     required String password,
   });
 
-  Future<ApiResponse<User>> register({
+  Future<ApiResponse<Register>> register({
     required String email,
     required String password,
-    String? name,
-    String? phone,
   });
 
   Future<ApiResponse<void>> logout();
 
   Future<ApiResponse<User>> getCurrentUser();
-
-  Future<ApiResponse<AuthTokens>> refreshToken(String refreshToken);
 
   Future<ApiResponse<void>> forgotPassword(String email);
 
@@ -29,11 +23,7 @@ abstract class AuthRepository {
     required String newPassword,
   });
 
-  Future<ApiResponse<User>> updateProfile({
-    String? name,
-    String? phone,
-    String? avatar,
-  });
+  Future<ApiResponse<User>> updateProfile(UpdateProfilePayload payload);
 
   Future<ApiResponse<void>> changePassword({
     required String oldPassword,
@@ -43,4 +33,6 @@ abstract class AuthRepository {
   Future<ApiResponse<bool>> verifyEmail(String token);
 
   Future<ApiResponse<void>> resendVerificationEmail();
+
+  Future<ApiResponse<Login>> signInWithGoogle();
 }

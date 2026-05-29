@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import '../../../../core/settings/l10n/l10n.dart';
 import '../../../../core/theme/theme.dart';
 
 class LanguageSelector extends StatefulWidget {
@@ -12,10 +13,29 @@ class LanguageSelector extends StatefulWidget {
 }
 
 class _LanguageSelectorState extends State<LanguageSelector> {
-  String _selectedLanguage = 'English';
+  /// Returns the locale for a given language map entry.
+  static Locale _toLocale(Map<String, String> lang) {
+    final parts = lang['code']!.split('-');
+    return Locale(parts[0], parts[1]);
+  }
+
+  /// Returns the display name for the currently active locale.
+  String _currentName(BuildContext context) {
+    final active = context.locale;
+    for (final lang in languages) {
+      final locale = _toLocale(lang);
+      if (locale.languageCode == active.languageCode &&
+          locale.countryCode == active.countryCode) {
+        return lang['name']!;
+      }
+    }
+    return languages.first['name']!;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final selectedName = _currentName(context);
+
     return Padding(
       padding: EdgeInsets.only(top: 16.h),
       child: PopupMenuButton<String>(
@@ -26,32 +46,22 @@ class _LanguageSelectorState extends State<LanguageSelector> {
         ),
         color: AppColors.background,
         elevation: 0,
-        onSelected: (String value) {
-          setState(() {
-            _selectedLanguage = value;
-          });
-          context.setLocale(
-            value == 'English' ? const Locale('en') : const Locale('ar'),
-          );
+        onSelected: (String code) {
+          final parts = code.split('-');
+          context.setLocale(Locale(parts[0], parts[1]));
         },
-        itemBuilder: (BuildContext context) => [
-          PopupMenuItem<String>(
-            value: 'English',
-            height: 30.h,
-            child: _LanguageOption(
-              label: 'English',
-              isSelected: _selectedLanguage == 'English',
-            ),
-          ),
-          PopupMenuItem<String>(
-            value: 'عربي',
-            height: 30.h,
-            child: _LanguageOption(
-              label: 'عربي',
-              isSelected: _selectedLanguage == 'عربي',
-            ),
-          ),
-        ],
+        itemBuilder: (BuildContext context) => languages
+            .map(
+              (lang) => PopupMenuItem<String>(
+                value: lang['code']!,
+                height: 30.h,
+                child: _LanguageOption(
+                  label: lang['name']!,
+                  isSelected: selectedName == lang['name'],
+                ),
+              ),
+            )
+            .toList(),
         child: Container(
           width: 65.w,
           height: 36.h,

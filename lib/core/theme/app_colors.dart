@@ -17,7 +17,7 @@ abstract class AppColors {
   static const Color primary = Color(0xFFD71F1F);
 
   /// Slightly lighter red — hover/pressed states
-  static const Color primaryLight = Color(0xFFE84040);
+  static const Color primaryLight = Color(0xFFE45226);
 
   /// Dark red — pressed/deep variant
   static const Color primaryDark = Color(0xFFAA1515);
@@ -44,7 +44,7 @@ abstract class AppColors {
   static const Color textBody = Color(0xFF6B768A);
 
   /// Placeholder / hint text
-  static const Color textHint = Color(0xFFADB5C2);
+  static const Color textHint = Color(0xFF6B768A);
 
   /// Disabled text
   static const Color textDisabled = Color(0xFFBFC6CF);
@@ -73,7 +73,9 @@ abstract class AppColors {
   static const Color success = Color(0xFF2E7D32);
   static const Color successLight = Color(0xFFE8F5E9);
 
-  static const Color error = Color(0xFFD71F1F); // same as primary in this design
+  static const Color error = Color(
+    0xFFD71F1F,
+  ); // same as primary in this design
   static const Color errorLight = Color(0xFFFFEBEE);
 
   static const Color warning = Color(0xFFF57C00);
@@ -122,14 +124,14 @@ abstract class AppColors {
   //  ColorScheme helper (used in AppTheme)
   // ─────────────────────────────────────────
   static ColorScheme get lightColorScheme => const ColorScheme.light(
-        primary: primary,
-        onPrimary: textOnPrimary,
-        secondary: primaryLight,
-        onSecondary: textOnPrimary,
-        surface: surface,
-        onSurface: textHeading,
-        error: error,
-        onError: textOnPrimary,
-        outline: border,
-      );
+    primary: primary,
+    onPrimary: textOnPrimary,
+    secondary: primaryLight,
+    onSecondary: textOnPrimary,
+    surface: surface,
+    onSurface: textHeading,
+    error: error,
+    onError: textOnPrimary,
+    outline: border,
+  );
 }

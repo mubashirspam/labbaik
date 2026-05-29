@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 abstract class SecureStorage {
   Future<void> write({required String key, required String value});
@@ -9,34 +10,40 @@ abstract class SecureStorage {
 }
 
 class SecureStorageImpl implements SecureStorage {
-  final Map<String, String> _storage = {};
+  final FlutterSecureStorage _storage;
+
+  SecureStorageImpl(this._storage);
 
   @override
   Future<void> write({required String key, required String value}) async {
-    _storage[key] = value;
+    await _storage.write(key: key, value: value);
   }
 
   @override
   Future<String?> read({required String key}) async {
-    return _storage[key];
+    return await _storage.read(key: key);
   }
 
   @override
   Future<void> delete({required String key}) async {
-    _storage.remove(key);
+    await _storage.delete(key: key);
   }
 
   @override
   Future<void> deleteAll() async {
-    _storage.clear();
+    await _storage.deleteAll();
   }
 
   @override
   Future<bool> containsKey({required String key}) async {
-    return _storage.containsKey(key);
+    return await _storage.containsKey(key: key);
   }
 }
 
 final secureStorageProvider = Provider<SecureStorage>((ref) {
-  return SecureStorageImpl();
+  const storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+  );
+  return SecureStorageImpl(storage);
 });

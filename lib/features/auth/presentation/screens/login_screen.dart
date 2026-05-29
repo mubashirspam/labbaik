@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,43 +15,14 @@ import 'package:labbaik/core/widgets/app_text_field.dart';
 import 'package:labbaik/features/auth/auth.dart';
 import 'package:labbaik/features/auth/presentation/widgets/language_selector_widget.dart';
 import 'package:labbaik/features/auth/presentation/widgets/social_login_row.dart';
+import '../providers/login_form_provider.dart';
 
-class LoginScreen extends ConsumerStatefulWidget {
+class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
   @override
-  ConsumerState<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends ConsumerState<LoginScreen> {
-  @override
-  void initState() {
-    super.initState();
+  Widget build(BuildContext context, WidgetRef ref) {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-  }
-
-  void _listenToAuthState(AuthState state) {
-    final loginResponse = state.loginResponse;
-
-    if (loginResponse.isCompleted && loginResponse.data != null) {
-      context.go(RoutePath.home);
-    } else if (loginResponse.isError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(loginResponse.error?.message ?? 'Login failed'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    ref.listen<AuthState>(
-      Provider((ref) => ref.watch(authProvider).state),
-      (_, next) => _listenToAuthState(next),
-    );
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -94,7 +67,7 @@ class _HeadLogo extends StatelessWidget {
           spacing: AppSpacing.contentSpacing,
           children: [
             InkWell(
-              onTap: () => context.pop(),
+              onTap: () => context.pushReplacement(RoutePath.loginHome),
               child: SvgPicture.asset("assets/icons/Back.svg"),
             ),
             SvgPicture.asset(width: 80.w, "assets/icons/Logo.svg"),
@@ -106,42 +79,69 @@ class _HeadLogo extends StatelessWidget {
   }
 }
 
-class _LoginForm extends ConsumerStatefulWidget {
+class _LoginForm extends ConsumerWidget {
   const _LoginForm();
 
   @override
-  ConsumerState<_LoginForm> createState() => _LoginFormState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final formNotifier = ref.read(loginFormProvider.notifier);
+    final formState = ref.watch(loginFormProvider);
 
-class _LoginFormState extends ConsumerState<_LoginForm> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  bool _obscurePassword = true;
-  bool _rememberMe = false;
+    ref.listen(authNotifierProvider, (previous, next) {
+      if (next.rememberMeCredentials != null &&
+          (previous?.rememberMeCredentials == null)) {
+        final (email, password) = next.rememberMeCredentials!;
+        formNotifier.loadCredentials(email, password);
+      }
+    });
 
-  @override
-  void dispose() {
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
-    super.dispose();
-  }
+    Future.microtask(
+      () => ref.read(authNotifierProvider.notifier).checkRememberMe(),
+    );
 
-  Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
-    // await ref
-    //     .read(authNotifierProvider)
-    //     .login(email: _emailCtrl.text.trim(), password: _passwordCtrl.text);
+    Future<void> login() async {
+      if (!formNotifier.formKey.currentState!.validate()) return;
 
-    context.push(RoutePath.home);
-  }
+      await ref
+          .read(loginFormProvider.notifier)
+          .login(
+            email: formState.email.trim(),
+            password: formState.password,
+            rememberMe: formState.rememberMe,
+          );
+    }
 
-  bool get _canSubmit =>
-      _emailCtrl.text.isNotEmpty && _passwordCtrl.text.isNotEmpty;
+    final isLoading = ref.watch(
+      loginFormProvider.select((s) => s.loginResponse.isLoading),
+    );
 
-  @override
-  Widget build(BuildContext context) {
-    final isLoading = ref.watch(authProvider).state.loginResponse.isLoading;
+    ref.listen(loginFormProvider.select((s) => s.loginResponse), (
+      previous,
+      next,
+    ) {
+      if (next.isCompleted &&
+          next.data != null &&
+          !(previous?.isCompleted ?? false)) {
+        final firstName = next.data!.firstName;
+        log("First name: $firstName");
+        if (firstName == null || firstName.isEmpty) {
+          log("Redirecting to enter details");
+          GoRouter.of(context).go(RoutePath.enterDetails(next.data!.email));
+        } else {
+          log("Redirecting to dashboard");
+          GoRouter.of(context).go(RoutePath.dashboard(0));
+        }
+      } else if (next.isError && !(previous?.isError ?? false)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              next.error?.message ?? 'Login failed. Please try again.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    });
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
@@ -149,13 +149,12 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
         vertical: 24.h,
       ),
       child: Form(
-        key: _formKey,
+        key: formNotifier.formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppTextField(
-              controller: _emailCtrl,
-              onChanged: (_) => setState(() {}),
+              controller: formNotifier.emailController,
               hint: 'auth.login.email_hint'.tr(),
               keyboardType: TextInputType.emailAddress,
               validator: Validators.email,
@@ -163,16 +162,14 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
             ),
             SizedBox(height: 16.h),
             AppTextField(
-              controller: _passwordCtrl,
-              onChanged: (_) => setState(() {}),
+              controller: formNotifier.passwordController,
               hint: 'auth.login.password_hint'.tr(),
-              obscureText: _obscurePassword,
+              obscureText: formState.obscurePassword,
               validator: Validators.password,
               textInputAction: TextInputAction.done,
               suffixIcon: _EyeToggle(
-                obscure: _obscurePassword,
-                onTap: () =>
-                    setState(() => _obscurePassword = !_obscurePassword),
+                obscure: formState.obscurePassword,
+                onTap: formNotifier.togglePasswordVisibility,
               ),
             ),
             SizedBox(height: 12.h),
@@ -180,16 +177,15 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 GestureDetector(
-                  onTap: () => setState(() => _rememberMe = !_rememberMe),
+                  onTap: formNotifier.toggleRememberMe,
                   child: Row(
                     children: [
                       SizedBox(
                         width: 18.r,
                         height: 18.r,
                         child: Checkbox(
-                          value: _rememberMe,
-                          onChanged: (v) =>
-                              setState(() => _rememberMe = v ?? false),
+                          value: formState.rememberMe,
+                          onChanged: (_) => formNotifier.toggleRememberMe(),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(4.r),
                           ),
@@ -223,9 +219,10 @@ class _LoginFormState extends ConsumerState<_LoginForm> {
             AppButton(
               variant: AppButtonVariant.primary,
               label: 'auth.login.login'.tr(),
-              onPressed: _canSubmit ? _login : null,
+              onPressed: formState.canSubmit ? login : null,
               isLoading: isLoading,
             ),
+            SizedBox(height: 15.h),
           ],
         ),
       ),

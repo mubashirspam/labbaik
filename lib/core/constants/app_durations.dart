@@ -6,6 +6,5 @@ abstract class AppDurations {
   static const animMedium      = Duration(milliseconds: 350);
   static const animLong        = Duration(milliseconds: 500);
   static const shimmerCycle    = Duration(milliseconds: 1500);
-  static const syncRetryDelay  = Duration(seconds: 10);
-  static const tokenRefreshBuf = Duration(minutes: 5);
+
 }

@@ -10,26 +10,17 @@ import 'package:labbaik/core/theme/theme.dart';
 import 'package:labbaik/core/utils/validators.dart';
 import 'package:labbaik/core/widgets/app_button.dart';
 import 'package:labbaik/core/widgets/app_text_field.dart';
-import 'package:labbaik/features/auth/auth.dart';
+import 'package:labbaik/features/auth/presentation/providers/register_form_provider.dart';
 import 'package:labbaik/features/auth/presentation/widgets/language_selector_widget.dart';
 import 'package:labbaik/features/auth/presentation/widgets/social_login_row.dart';
 
-class RegisterScreen extends ConsumerStatefulWidget {
+class RegisterScreen extends ConsumerWidget {
   const RegisterScreen({super.key});
 
   @override
-  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
-}
-
-class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  @override
-  void initState() {
-    super.initState();
+  Widget build(BuildContext context, WidgetRef ref) {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
-  }
 
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -41,11 +32,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 child: Row(
                   mainAxisAlignment: .spaceBetween,
                   crossAxisAlignment: .start,
-                  children: [_HeadLogo(), LanguageSelector()],
+                  children: [const _HeadLogo(), LanguageSelector()],
                 ),
               ),
 
-              _RegisterForm(),
+              const _RegisterForm(),
 
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenH),
@@ -86,39 +77,55 @@ class _HeadLogo extends StatelessWidget {
   }
 }
 
-class _RegisterForm extends ConsumerStatefulWidget {
+class _RegisterForm extends ConsumerWidget {
   const _RegisterForm();
 
   @override
-  ConsumerState<_RegisterForm> createState() => _RegisterFormState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final formNotifier = ref.read(registerFormProvider.notifier);
+    final formState = ref.watch(registerFormProvider);
 
-class _RegisterFormState extends ConsumerState<_RegisterForm> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  bool _obscurePassword = true;
+    ref.listen(registerFormProvider.select((s) => s.registerResponse), (
+      previous,
+      next,
+    ) {
+      if (next.isCompleted &&
+          next.data != null &&
+          !(previous?.isCompleted ?? false)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text("Registration successful. We’ve sent an OTP to your email. Please check your inbox!"),
+            backgroundColor: AppColors.success,
+            duration: const Duration(seconds: 1),
+          ),
+        );
+        final email = Uri.encodeComponent(formState.email.trim());
+        context.go('${RoutePath.otp}?email=$email&flow=register');
+      } else if (next.isError && !(previous?.isError ?? false)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              next.error?.message ?? 'Registration failed. Please try again.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    });
 
-  @override
-  void dispose() {
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
-    super.dispose();
-  }
+    Future<void> register() async {
+      if (!formNotifier.formKey.currentState!.validate()) return;
+      await ref
+          .read(registerFormProvider.notifier)
+          .register(
+            email: formState.email.trim(),
+            password: formState.password,
+          );
+    }
 
-  Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
-    await ref
-        .read(authNotifierProvider)
-        .login(email: _emailCtrl.text.trim(), password: _passwordCtrl.text);
-  }
-
-  bool get _canSubmit =>
-      _emailCtrl.text.isNotEmpty && _passwordCtrl.text.isNotEmpty;
-
-  @override
-  Widget build(BuildContext context) {
-    final isLoading = ref.watch(authProvider).state.loginResponse.isLoading;
+    final isLoading = ref.watch(
+      registerFormProvider.select((s) => s.registerResponse.isLoading),
+    );
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
@@ -126,14 +133,13 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
         vertical: 24.h,
       ),
       child: Form(
-        key: _formKey,
+        key: formNotifier.formKey,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppTextField(
-                controller: _emailCtrl,
-                onChanged: (_) => setState(() {}),
+                controller: formNotifier.emailController,
                 hint: 'auth.login.email_hint'.tr(),
                 keyboardType: TextInputType.emailAddress,
                 validator: Validators.email,
@@ -141,16 +147,14 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
               ),
               SizedBox(height: 16.h),
               AppTextField(
-                controller: _passwordCtrl,
-                onChanged: (_) => setState(() {}),
+                controller: formNotifier.passwordController,
                 hint: 'auth.login.password_hint'.tr(),
-                obscureText: _obscurePassword,
+                obscureText: formState.obscurePassword,
                 validator: Validators.password,
                 textInputAction: TextInputAction.done,
                 suffixIcon: _EyeToggle(
-                  obscure: _obscurePassword,
-                  onTap: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
+                  obscure: formState.obscurePassword,
+                  onTap: () => formNotifier.togglePasswordVisibility(),
                 ),
               ),
               SizedBox(height: 12.h),
@@ -160,8 +164,9 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
                     width: 18.r,
                     height: 18.r,
                     child: Checkbox(
-                      value: true,
-                      onChanged: (value) {},
+                      value: formState.isAgreed,
+                      onChanged: (value) =>
+                          formNotifier.toggleAgreementCheckBox(value),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4.r),
                       ),
@@ -219,7 +224,9 @@ class _RegisterFormState extends ConsumerState<_RegisterForm> {
               AppButton(
                 variant: AppButtonVariant.primary,
                 label: 'auth.register.btn'.tr(),
-                onPressed: _canSubmit ? _login : null,
+                onPressed: formState.canSubmit && formState.isAgreed
+                    ? register
+                    : null,
                 isLoading: isLoading,
               ),
             ],

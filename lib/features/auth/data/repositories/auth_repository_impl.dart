@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:labbaik/features/auth/domain/entities/entities.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_response.dart';
 import '../../../../core/network/api_error.dart';
 import '../../../../core/storage/token_storage.dart';
-import '../../domain/entities/auth_tokens.dart';
-import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_ds.dart';
+import '../models/model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
@@ -15,7 +16,7 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._remoteDataSource, this._tokenStorage);
 
   @override
-  Future<ApiResponse<User>> login({
+  Future<ApiResponse<Login>> login({
     required String email,
     required String password,
   }) async {
@@ -25,10 +26,12 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
 
-      await _tokenStorage.saveAccessToken(response.tokens.accessToken);
-      await _tokenStorage.saveRefreshToken(response.tokens.refreshToken);
+      final login = response.responses?.toEntity();
 
-      return ApiResponse.completed(response.user.toEntity());
+      await _tokenStorage.saveAccessToken(login!.token);
+      await _tokenStorage.saveUserId(login.userId);
+      await _tokenStorage.saveUserEmail(email);
+      return ApiResponse.completed(login);
     } on ServerException catch (e) {
       return ApiResponse.error(
         ApiError.server(e.message, statusCode: e.statusCode),
@@ -43,24 +46,22 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<ApiResponse<User>> register({
+  Future<ApiResponse<Register>> register({
     required String email,
     required String password,
-    String? name,
-    String? phone,
   }) async {
     try {
       final response = await _remoteDataSource.register(
         email: email,
         password: password,
-        name: name,
-        phone: phone,
       );
 
-      await _tokenStorage.saveAccessToken(response.tokens.accessToken);
-      await _tokenStorage.saveRefreshToken(response.tokens.refreshToken);
+      final r = response.responses!.toEntity();
 
-      return ApiResponse.completed(response.user.toEntity());
+      await _tokenStorage.saveUserId(r.id);
+      await _tokenStorage.saveUserEmail(email);
+
+      return ApiResponse.completed(r);
     } on ServerException catch (e) {
       return ApiResponse.error(
         ApiError.server(e.message, statusCode: e.statusCode),
@@ -93,28 +94,25 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<ApiResponse<User>> getCurrentUser() async {
     try {
       final accessToken = await _tokenStorage.getAccessToken();
+      final userId = await _tokenStorage.getUserId();
+      final email = await _tokenStorage.getUserEmail();
+
       if (accessToken == null) {
         return ApiResponse.error(ApiError.unauthorized('No access token'));
       }
+      if (userId == null) {
+        return ApiResponse.error(ApiError.unauthorized('No user ID'));
+      }
+      if (email == null) {
+        return ApiResponse.error(ApiError.unauthorized('No user email'));
+      }
 
-      final userModel = await _remoteDataSource.getCurrentUser(accessToken);
-      return ApiResponse.completed(userModel.toEntity());
-    } on UnauthorizedException catch (e) {
-      return ApiResponse.error(ApiError.unauthorized(e.message));
-    } on NetworkException catch (e) {
-      return ApiResponse.error(ApiError.network(e.message));
-    } catch (e) {
-      return ApiResponse.error(ApiError.server(e.toString()));
-    }
-  }
-
-  @override
-  Future<ApiResponse<AuthTokens>> refreshToken(String refreshToken) async {
-    try {
-      final tokens = await _remoteDataSource.refreshToken(refreshToken);
-      await _tokenStorage.saveAccessToken(tokens.accessToken);
-      await _tokenStorage.saveRefreshToken(tokens.refreshToken);
-      return ApiResponse.completed(tokens);
+      final userModel = await _remoteDataSource.getCurrentUser(
+        accessToken: accessToken,
+        userId: userId,
+        email: email,
+      );
+      return ApiResponse.completed(userModel.responses!.toEntity());
     } on UnauthorizedException catch (e) {
       return ApiResponse.error(ApiError.unauthorized(e.message));
     } on NetworkException catch (e) {
@@ -155,25 +153,30 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<ApiResponse<User>> updateProfile({
-    String? name,
-    String? phone,
-    String? avatar,
-  }) async {
+  Future<ApiResponse<User>> updateProfile(UpdateProfilePayload payload) async {
     try {
       final accessToken = await _tokenStorage.getAccessToken();
       if (accessToken == null) {
         return ApiResponse.error(ApiError.unauthorized('No access token'));
       }
 
-      final userModel = await _remoteDataSource.updateProfile(
-        accessToken: accessToken,
-        name: name,
-        phone: phone,
-        avatar: avatar,
+      final requestModel = UpdateProfileRequestModel(
+        userId: payload.userId,
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        dob: payload.dob,
+        gender: payload.gender,
+        phone: payload.phone,
+        isReceiveOffers: payload.isReceiveOffers,
+        email: payload.email,
       );
 
-      return ApiResponse.completed(userModel.toEntity());
+      final userModel = await _remoteDataSource.updateProfile(
+        accessToken: accessToken,
+        payload: requestModel,
+      );
+
+      return ApiResponse.completed(userModel.responses!.toEntity());
     } on UnauthorizedException catch (e) {
       return ApiResponse.error(ApiError.unauthorized(e.message));
     } on NetworkException catch (e) {
@@ -212,8 +215,12 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<ApiResponse<bool>> verifyEmail(String token) async {
     try {
-      final result = await _remoteDataSource.verifyEmail(token);
-      return ApiResponse.completed(result);
+      final userId = await _tokenStorage.getUserId();
+      if (userId != null) {
+        final result = await _remoteDataSource.verifyEmail(token, userId);
+        return ApiResponse.completed(result);
+      }
+      return ApiResponse.error(ApiError.validation("No User id"));
     } on NetworkException catch (e) {
       return ApiResponse.error(ApiError.network(e.message));
     } catch (e) {
@@ -233,6 +240,50 @@ class AuthRepositoryImpl implements AuthRepository {
       return ApiResponse.completed(null);
     } on UnauthorizedException catch (e) {
       return ApiResponse.error(ApiError.unauthorized(e.message));
+    } on NetworkException catch (e) {
+      return ApiResponse.error(ApiError.network(e.message));
+    } catch (e) {
+      return ApiResponse.error(ApiError.server(e.toString()));
+    }
+  }
+
+  @override
+  Future<ApiResponse<Login>> signInWithGoogle() async {
+    try {
+      final googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
+
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) {
+        return ApiResponse.error(
+          ApiError.validation('Google sign-in cancelled'),
+        );
+      }
+
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      final accessToken = googleAuth.accessToken;
+
+      if (idToken == null || accessToken == null) {
+        return ApiResponse.error(
+          ApiError.validation('Failed to get Google tokens'),
+        );
+      }
+
+      final response = await _remoteDataSource.signInWithGoogle(
+        idToken: idToken,
+        accessToken: accessToken,
+      );
+
+      final login = response.responses?.toEntity();
+
+      await _tokenStorage.saveAccessToken(login!.token);
+      await _tokenStorage.saveUserId(login.userId);
+      await _tokenStorage.saveUserEmail(googleUser.email);
+      return ApiResponse.completed(login);
+    } on ServerException catch (e) {
+      return ApiResponse.error(
+        ApiError.server(e.message, statusCode: e.statusCode),
+      );
     } on NetworkException catch (e) {
       return ApiResponse.error(ApiError.network(e.message));
     } catch (e) {

@@ -36,6 +36,8 @@ abstract class AppTheme {
       actionsIconTheme: const IconThemeData(color: AppColors.textHeading),
     ),
 
+    scaffoldBackgroundColor: AppColors.background,
+
     // ── ElevatedButton (primary CTA) ─────────────
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(

@@ -1,0 +1,212 @@
+# Windsurf AI Rules for Labbaik
+# These rules are automatically enforced during code generation
+
+## Architecture Boundaries
+
+# CRITICAL: Layer import restrictions
+- NEVER import from `data/` layer in `presentation/` layer
+- NEVER import from `data/` or `presentation/` in `domain/` layer
+- Domain layer must remain pure - only dart:core dependencies
+- Presentation layer accesses data through repository interfaces in domain/
+
+## Naming Conventions
+
+# Entities (domain/entities/)
+- Pattern: `{Name}` (e.g., User, Service, Order)
+- Must be pure Dart classes with no JSON logic
+- Must have copyWith method for immutability
+- NEVER add fromJson/toJson to entities
+
+# Models (data/models/)
+- Pattern: `{Name}Model` (e.g., UserModel, ServiceModel)
+- Must extend corresponding entity
+- Must have fromJson factory constructor
+- Must have toJson method
+- Must have toEntity method
+
+# Repositories
+- Interface: `{Feature}Repository` in domain/repositories/
+- Implementation: `{Feature}RepositoryImpl` in data/repositories/
+- Interface must be abstract class with method signatures only
+
+# Data Sources
+- Pattern: `{Feature}RemoteDataSource` in data/datasources/
+- Must accept DioClient in constructor
+- Must use ApiErrorHandler.handleDioException() for Dio errors
+- Must throw exceptions, never return null for errors
+
+# Providers (Riverpod)
+- Pattern: `{feature}Provider` or `{feature}NotifierProvider`
+- Notifier class: `{Feature}Notifier`
+- Use NotifierProvider for mutable state
+- Use AsyncNotifierProvider for async data
+- Use Provider for simple read-only state
+- NEVER use StateProvider for complex state
+
+# Screens & Widgets
+- Screen: `{Name}Screen` (e.g., LoginScreen, HomeScreen)
+- Widget: `{Name}Widget` (e.g., ServiceGridWidget)
+- Use ConsumerWidget or ConsumerStatefulWidget for Riverpod
+
+# Exceptions
+- Pattern: `{Type}Exception` (e.g., ServerException, NetworkException)
+- Define in core/error/exceptions.dart
+- NEVER create Failure classes
+
+## State Management
+
+# State classes must be sealed
+- Use sealed class for state hierarchy
+- Each state variant is a separate class extending the sealed class
+- NEVER use enums for state with data
+- NEVER use Map<String, dynamic> for state
+
+# Example:
+# sealed class AuthState { const AuthState(); }
+# class AuthInitial extends AuthState { const AuthInitial(); }
+# class AuthAuthenticated extends AuthState { final User user; const AuthAuthenticated(this.user); }
+
+## Error Handling
+
+# Data layer
+- Throw exceptions using ApiErrorHandler.handleDioException()
+- Use ServerException, NetworkException, CacheException
+- NEVER return Either<Failure, Success>
+- NEVER create Failure classes
+
+# Presentation layer
+- Catch specific exceptions (ServerException, NetworkException, etc.)
+- Update state based on exception type
+- Display user-friendly error messages
+
+## UI & Theming
+
+# ALWAYS use theme constants
+- Colors: AppColors.primary, AppColors.background, etc.
+- Text styles: AppTextStyles.titleLarge, AppTextStyles.bodyMedium, etc.
+- Spacing: AppSpacing.sm, AppSpacing.md, AppSpacing.lg, etc.
+- NEVER hardcode Color(0xFF...) values
+- NEVER hardcode TextStyle(...) inline
+- NEVER hardcode numeric spacing values
+
+# Responsive sizing with flutter_screenutil
+- Width: .w (e.g., 200.w)
+- Height: .h (e.g., 100.h)
+- Radius/padding: .r (e.g., 16.r)
+- Font size: .sp (e.g., 14.sp)
+- NEVER use fixed pixel values without .w/.h/.r/.sp
+
+## Navigation
+
+# Route definitions
+- Define all routes in core/router/route_path.dart
+- Use static const for simple routes
+- Use static methods for parameterized routes
+- NEVER hardcode route strings in widgets
+
+# Router configuration
+- Use pageBuilder for parent routes with nested children
+- Use builder for leaf routes
+- Use _noTransitionPage, _slidePage, or _fadePage helpers
+- NEVER use builder on parent routes with nested routes
+
+# Navigation calls
+- Use context.go() for replacing current route
+- Use context.push() for stacking routes
+- Always use RoutePath constants, never raw strings
+
+## Dependency Injection
+
+# Use Riverpod providers for all DI
+- Define providers in presentation/providers/ or at feature root
+- Chain dependencies using ref.read()
+- NEVER use get_it or injectable
+- NEVER instantiate dependencies directly with new
+
+## API Integration
+
+# Data sources must:
+- Accept DioClient in constructor
+- Use ApiResponse wrapper for standardized responses
+- Check apiResponse.isSuccess before returning data
+- Throw ServerException if not successful
+- Wrap all Dio calls in try-catch
+- Use ApiErrorHandler.handleDioException() in catch block
+
+# Example pattern:
+# try {
+#   final response = await _dioClient.post(endpoint, data: data);
+#   final apiResponse = ApiResponse.fromJson(response.data, (d) => Model.fromJson(d));
+#   if (apiResponse.isSuccess) return apiResponse.data!;
+#   throw ServerException(message: apiResponse.message);
+# } on DioException catch (e) {
+#   throw ApiErrorHandler.handleDioException(e);
+# }
+
+## File Organization
+
+# Feature structure (MANDATORY):
+# features/{feature_name}/
+#   ├── data/
+#   │   ├── datasources/{feature}_remote_data_source.dart
+#   │   ├── models/{model}_model.dart
+#   │   └── repositories/{feature}_repository_impl.dart
+#   ├── domain/
+#   │   ├── entities/{entity}.dart
+#   │   └── repositories/{feature}_repository.dart
+#   └── presentation/
+#       ├── providers/{feature}_provider.dart
+#       ├── screens/{screen}_screen.dart
+#       └── widgets/{widget}_widget.dart
+
+## Code Quality
+
+# Immutability
+- Use const constructors wherever possible
+- Use final for all class fields
+- Provide copyWith methods for entities
+
+# Type safety
+- NEVER use dynamic unless absolutely necessary
+- Use explicit types for variables and return types
+- Use generics properly (e.g., ApiResponse<T>)
+
+# Null safety
+- Use nullable types (?) only when needed
+- Use null-aware operators (?., ??, ??=)
+- NEVER use ! (bang operator) without null check
+
+## Anti-Patterns to AVOID
+
+- ❌ Importing data/ from presentation/
+- ❌ Importing presentation/ or data/ from domain/
+- ❌ Adding JSON logic to entities
+- ❌ Creating Failure classes
+- ❌ Using Either<L, R> return types
+- ❌ Using StateProvider for complex state
+- ❌ Using ChangeNotifier (use Riverpod)
+- ❌ Hardcoding colors, text styles, or spacing
+- ❌ Using fixed pixel values without .w/.h/.r/.sp
+- ❌ Hardcoding route strings
+- ❌ Using builder on parent routes with nested children
+- ❌ Instantiating dependencies directly
+- ❌ Using global variables for state
+- ❌ Using Singleton pattern (use Riverpod providers)
+
+## Reference Implementation
+
+# Use features/auth/ as the reference for:
+- Proper layer separation
+- Entity/Model pattern
+- Repository pattern
+- Provider setup
+- State management
+- Error handling
+
+## When in Doubt
+
+1. Check AGENTS.md for detailed patterns
+2. Check ARCHITECTURE.md for the reasoning
+3. Look at features/auth/ for examples
+4. Follow existing patterns, don't invent new ones
+5. Ask for clarification rather than guessing

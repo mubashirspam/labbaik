@@ -21,6 +21,12 @@ dependencies:
   google_fonts: ^8.0.2
   easy_localization: ^3.0.8
   flutter_svg: ^2.2.4
+  flutter_secure_storage: ^9.2.2
+  shimmer: ^3.0.0
+  cached_network_image: ^3.4.1
+  google_sign_in: ^6.2.2
+  permission_handler: ^11.3.1
+  sliver_tools: ^0.2.12
 
 dev_dependencies:
   flutter_test:
@@ -33,6 +39,8 @@ flutter:
   
   assets:
     - assets/images/
+    - assets/icons/home/
+    - assets/icons/food/
     - assets/icons/
     - assets/translations/
   

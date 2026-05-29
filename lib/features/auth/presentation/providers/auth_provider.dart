@@ -1,127 +1,68 @@
-import 'package:flutter/foundation.dart';
+
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_response.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import 'auth_state.dart';
 
-class AuthNotifier extends ChangeNotifier {
-  final AuthRepository _authRepository;
-  final TokenStorage _tokenStorage;
+class AuthNotifier extends Notifier<AuthState> {
+  AuthRepository get _authRepository => ref.read(authRepositoryProvider);
+  TokenStorage get _tokenStorage => ref.read(tokenStorageProvider);
 
-  AuthState _state = AuthState.initial();
-  AuthState get state => _state;
-
-  AuthNotifier(this._authRepository, this._tokenStorage) {
-    _checkAuthStatus();
-  }
-
-  void _updateState(AuthState newState) {
-    _state = newState;
-    notifyListeners();
+  @override
+  AuthState build() {
+    Future.microtask(_checkAuthStatus);
+    return AuthState.initial();
   }
 
   Future<void> _checkAuthStatus() async {
-    final hasToken = await _tokenStorage.hasAccessToken();
-    if (hasToken) {
-      final response = await _authRepository.getCurrentUser();
-      if (response.isCompleted && response.data != null) {
-        _updateState(_state.copyWith(currentUser: response.data));
-      }
-    }
+    final token = await _tokenStorage.getAccessToken();
+    if (token == null) return;
+    state = state.copyWith(isLoggedIn: true);
   }
 
-  Future<void> login({required String email, required String password}) async {
-    _updateState(_state.copyWith(loginResponse: ApiResponse.loading()));
-
-    final response = await _authRepository.login(
-      email: email,
-      password: password,
-    );
-
-    _updateState(
-      _state.copyWith(currentUser: response.data, loginResponse: response),
-    );
+  void setLoggedIn(bool value) {
+    state = state.copyWith(isLoggedIn: value);
   }
 
-  Future<void> register({
-    required String email,
-    required String password,
-    String? name,
-    String? phone,
-  }) async {
-    _updateState(_state.copyWith(registerResponse: ApiResponse.loading()));
-
-    final response = await _authRepository.register(
-      email: email,
-      password: password,
-      name: name,
-      phone: phone,
-    );
-
-    _updateState(
-      _state.copyWith(currentUser: response.data, registerResponse: response),
-    );
+  Future<void> checkRememberMe() async {
+    final rememberMe = await _tokenStorage.getRememberMe();
+    if (rememberMe == null) return;
+    state = state.copyWith(rememberMe: true, rememberMeCredentials: rememberMe);
   }
 
   Future<void> logout() async {
-    _updateState(_state.copyWith(logoutResponse: ApiResponse.loading()));
+    state = state.copyWith(logoutResponse: ApiResponse.loading());
 
-    final response = await _authRepository.logout();
+    await _tokenStorage.deleteTokens();
 
-    _updateState(_state.copyWith(clearUser: true, logoutResponse: response));
-  }
 
-  Future<void> refreshUser() async {
-    final response = await _authRepository.getCurrentUser();
-    if (response.isCompleted && response.data != null) {
-      _updateState(_state.copyWith(currentUser: response.data));
-    } else {
-      _updateState(_state.copyWith(clearUser: true));
-    }
-  }
-
-  Future<void> updateProfile({
-    String? name,
-    String? phone,
-    String? avatar,
-  }) async {
-    _updateState(_state.copyWith(profileUpdateResponse: ApiResponse.loading()));
-
-    final response = await _authRepository.updateProfile(
-      name: name,
-      phone: phone,
-      avatar: avatar,
-    );
-
-    _updateState(
-      _state.copyWith(
-        currentUser: response.data,
-        clearUser: response.isError && response.error?.isUnauthorized == true,
-        profileUpdateResponse: response,
-      ),
+    state = state.copyWith(
+      
+      isLoggedIn: false,
+      logoutResponse: ApiResponse.completed(null),
     );
   }
+
+
 
   Future<void> changePassword({
     required String oldPassword,
     required String newPassword,
   }) async {
-    _updateState(
-      _state.copyWith(passwordChangeResponse: ApiResponse.loading()),
-    );
+    state = state.copyWith(passwordChangeResponse: ApiResponse.loading());
 
     final response = await _authRepository.changePassword(
       oldPassword: oldPassword,
       newPassword: newPassword,
     );
 
-    _updateState(
-      _state.copyWith(
-        clearUser: response.isError && response.error?.isUnauthorized == true,
-        passwordChangeResponse: response,
-      ),
+    state = state.copyWith(
+     
+      passwordChangeResponse: response,
     );
 
     if (response.isError) {
@@ -143,49 +84,40 @@ class AuthNotifier extends ChangeNotifier {
     );
   }
 
-  Future<ApiResponse<bool>> verifyEmail(String token) async {
-    return await _authRepository.verifyEmail(token);
-  }
+  Future<ApiResponse<void>> signInWithGoogle() async {
+    final response = await _authRepository.signInWithGoogle();
 
-  Future<ApiResponse<void>> resendVerificationEmail() async {
-    return await _authRepository.resendVerificationEmail();
+    if (response.isCompleted && response.data != null) {
+      state = state.copyWith(isLoggedIn: true);
+      return ApiResponse.completed(null);
+    } else {
+      return ApiResponse.error(
+        response.error ?? ApiError.server('Google sign-in failed'),
+      );
+    }
   }
 }
 
-final authNotifierProvider = Provider<AuthNotifier>((ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  final tokenStorage = ref.watch(tokenStorageProvider);
-  return AuthNotifier(authRepository, tokenStorage);
-});
-
-final authProvider = Provider<AuthNotifier>(
-  (ref) => ref.watch(authNotifierProvider),
+final authNotifierProvider = NotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
 );
 
-final currentUserProvider = Provider((ref) {
-  return ref.watch(authProvider).state.currentUser;
-});
+final authProvider = authNotifierProvider;
+
+final authStateProvider = authNotifierProvider;
+
+
 
 final isAuthenticatedProvider = Provider((ref) {
-  return ref.watch(authProvider).state.isAuthenticated;
+  return ref.watch(authNotifierProvider).isAuthenticated;
 });
 
 final isLoadingProvider = Provider((ref) {
-  return ref.watch(authProvider).state.isLoading;
-});
-
-final loginResponseProvider = Provider((ref) {
-  return ref.watch(authProvider).state.loginResponse;
-});
-
-final registerResponseProvider = Provider((ref) {
-  return ref.watch(authProvider).state.registerResponse;
+  return ref.watch(authNotifierProvider).isLoading;
 });
 
 final logoutResponseProvider = Provider((ref) {
-  return ref.watch(authProvider).state.logoutResponse;
+  return ref.watch(authNotifierProvider).logoutResponse;
 });
 
-final profileUpdateResponseProvider = Provider((ref) {
-  return ref.watch(authProvider).state.profileUpdateResponse;
-});
+

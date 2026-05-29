@@ -2,152 +2,104 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:labbaik/core/router/app_router.dart';
 import 'package:labbaik/core/router/route_path.dart';
 import 'package:labbaik/core/theme/theme.dart';
 import 'package:labbaik/core/utils/validators.dart';
 import 'package:labbaik/core/widgets/app_button.dart';
 import 'package:labbaik/core/widgets/app_text_field.dart';
 import 'package:labbaik/features/auth/auth.dart';
+import '../../domain/entities/country.dart';
+import '../widgets/calender_widget.dart';
 
+class EnterDetailsScreen extends ConsumerWidget {
+  final String email;
+  const EnterDetailsScreen({super.key, required this.email});
 
-/// Post-registration profile details screen.
-/// Collects first/last name, DOB, phone, gender, and offers preference.
-///
-/// Figma node: 2729:14439
-class EnterDetailsScreen extends ConsumerStatefulWidget {
-  const EnterDetailsScreen({super.key});
-
-  @override
-  ConsumerState<EnterDetailsScreen> createState() => _EnterDetailsScreenState();
-}
-
-class _EnterDetailsScreenState extends ConsumerState<EnterDetailsScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _firstNameCtrl = TextEditingController();
-  final _lastNameCtrl = TextEditingController();
-  final _dobCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
-
-  String? _selectedGender; // 'male' | 'female'
-  bool _receiveOffers = false;
-  bool _isLoading = false;
-
-  @override
-  void dispose() {
-    _firstNameCtrl.dispose();
-    _lastNameCtrl.dispose();
-    _dobCtrl.dispose();
-    _phoneCtrl.dispose();
-    super.dispose();
-  }
-
-  String get _currentEmail =>
-      ref.read(authProvider).state.currentUser?.email ?? '';
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+  Future<void> _pickDate(BuildContext context, WidgetRef ref) async {
+    final picked = await showAppCalendar(
       context: context,
       initialDate: DateTime(2000),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primary,
-                ),
-          ),
-          child: child!,
-        );
-      },
     );
     if (picked != null) {
-      _dobCtrl.text =
+      final dateStr =
           '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
-    }
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
-
-    final name =
-        '${_firstNameCtrl.text.trim()} ${_lastNameCtrl.text.trim()}'.trim();
-
-    await ref.read(authNotifierProvider).updateProfile(
-          name: name.isNotEmpty ? name : null,
-          phone: _phoneCtrl.text.trim().isNotEmpty
-              ? _phoneCtrl.text.trim()
-              : null,
-        );
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    final profileResp = ref.read(authProvider).state.profileUpdateResponse;
-    if (profileResp.isError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              profileResp.error?.message ?? 'Failed to save details.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    } else {
-      context.go(RoutePath.home);
+      ref.read(profileNotifierProvider.notifier).setDob(dateStr);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final formState = ref.watch(profileNotifierProvider);
+    final formNotifier = ref.read(profileNotifierProvider.notifier);
+
+    ref.listen(profileNotifierProvider.select((s) => s.profileUpdateResponse), (
+      previous,
+      next,
+    ) {
+      if (next.isLoading) return;
+      if (next.isError && !(previous?.isError ?? false)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.error?.message ?? 'Failed to save details.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      } else if (next.isCompleted && !(previous?.isCompleted ?? false)) {
+        context.go(RoutePath.welcome);
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        leading: IconButton(
-          icon: SvgPicture.asset("assets/icons/Back.svg"),
-          onPressed: () => context.pop(),
-        ),
-      ),  
+        // leading: IconButton(
+        //   icon: SvgPicture.asset("assets/icons/Back.svg"),
+        //   onPressed: () => context.pop(),
+        // ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              context.go(RoutePath.welcome);
+            },
+            child: Text("Skip"),
+          ),
+          SizedBox(width: AppSpacing.screenH),
+        ],
+      ),
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenH),
           child: Form(
-            key: _formKey,
+            key: formNotifier.formKey,
             child: Column(
+              spacing: AppSpacing.lg,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: AppSpacing.screenTop),
-               
-                SizedBox(height: 24.h),
-                // Figma: "Enter your details" 22sp 600 + subtitle 14sp gray
                 _Header(),
-                SizedBox(height: 32.h),
-                // Figma: pill 324×56, hint "Enter First Name"
+
                 AppTextField(
-                  controller: _firstNameCtrl,
+                  controller: formNotifier.firstNameCtrl,
                   hint: 'auth.enter_details.first_name'.tr(),
                   validator: (v) => Validators.required(v, 'First name'),
                   textInputAction: TextInputAction.next,
                 ),
-                SizedBox(height: 16.h),
-                // Figma: pill 324×56, hint "Enter Last Name"
+
                 AppTextField(
-                  controller: _lastNameCtrl,
+                  controller: formNotifier.lastNameCtrl,
                   hint: 'auth.enter_details.last_name'.tr(),
                   validator: (v) => Validators.required(v, 'Last name'),
                   textInputAction: TextInputAction.next,
                 ),
-                SizedBox(height: 16.h),
-                // Figma: pill 324×56, calendar icon, hint "dd/mm/yyyy (Optional)"
+
                 AppTextField(
-                  controller: _dobCtrl,
+                  controller: formNotifier.dobCtrl,
                   hint: 'auth.enter_details.dob'.tr(),
                   readOnly: true,
-                  onTap: _pickDate,
+                  onTap: () => _pickDate(context, ref),
                   textInputAction: TextInputAction.next,
                   suffixIcon: Padding(
                     padding: EdgeInsets.only(right: 16.w),
@@ -158,35 +110,33 @@ class _EnterDetailsScreenState extends ConsumerState<EnterDetailsScreen> {
                     ),
                   ),
                 ),
-                SizedBox(height: 16.h),
-                // Figma: pill 324×56, pre-filled email (read-only)
+
                 AppTextField(
-                  controller: TextEditingController(text: _currentEmail),
+                  controller: TextEditingController(text: email),
                   hint: 'Email',
                   readOnly: true,
                   enabled: false,
                   textInputAction: TextInputAction.next,
                 ),
-                SizedBox(height: 16.h),
-                // Figma: pill 324×56, +968 code + flag + separator + phone input
-                _PhoneField(controller: _phoneCtrl),
-                SizedBox(height: 20.h),
-                // Figma: two radio circles — Male | Female | (Optional)
+
+                _PhoneField(controller: formNotifier.phoneCtrl),
+
                 _GenderSelector(
-                  selected: _selectedGender,
-                  onSelected: (v) => setState(() => _selectedGender = v),
+                  selected: formState.gender,
+                  onSelected: formNotifier.setGender,
                 ),
-                SizedBox(height: 20.h),
-                // Figma: checkbox + "Yes, I love to receive offers and discounts"
+
                 _OffersRow(
-                  value: _receiveOffers,
-                  onChanged: (v) => setState(() => _receiveOffers = v ?? false),
+                  value: formState.receiveOffers,
+                  onChanged: formNotifier.setReceiveOffers,
                 ),
-                SizedBox(height: 32.h),
+                SizedBox(height: 1.h),
                 AppButton(
                   label: 'auth.enter_details.save_btn'.tr(),
-                  onPressed: _isLoading ? null : _save,
-                  isLoading: _isLoading,
+                  onPressed: formState.isLoading
+                      ? () {}
+                      : () => formNotifier.submit(email),
+                  isLoading: formState.isLoading,
                 ),
                 SizedBox(height: AppSpacing.screenBottom),
               ],
@@ -198,37 +148,28 @@ class _EnterDetailsScreenState extends ConsumerState<EnterDetailsScreen> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Header
-// Figma: "Enter your details" 22sp 600 + "Please ensure your name matched..."
-// ─────────────────────────────────────────────────────────────────────────────
 class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SizedBox(height: AppSpacing.sm),
+
         Text('auth.enter_details.title'.tr(), style: AppTextStyles.heading3),
-        SizedBox(height: 8.h),
-        Text(
-          'auth.enter_details.subtitle'.tr(),
-          style: AppTextStyles.bodyLarge,
-        ),
       ],
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Phone field
-// Figma: pill 324×56 — "+968" code + flag + vertical divider + number input
-// ─────────────────────────────────────────────────────────────────────────────
-class _PhoneField extends StatelessWidget {
+class _PhoneField extends ConsumerWidget {
   final TextEditingController controller;
   const _PhoneField({required this.controller});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final formState = ref.watch(profileNotifierProvider);
+
     return Container(
       height: 56.h,
       decoration: BoxDecoration(
@@ -238,34 +179,44 @@ class _PhoneField extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(width: 20.w),
-          // Country code + flag
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '\u{1F1F4}\u{1F1F2}', // Oman flag emoji
-                style: TextStyle(fontSize: 18.sp),
-              ),
-              SizedBox(width: 4.w),
-              Text(
-                '+968',
-                style: AppTextStyles.inputText.copyWith(
-                  color: AppColors.textBody,
+
+          GestureDetector(
+            onTap: () async {
+              final result = await context.push<Country>(
+                RoutePath.selectCountry,
+              );
+              if (result != null) {
+                ref.read(profileNotifierProvider.notifier).setCountry(result);
+              }
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  formState.selectedCountry.flag,
+                  style: TextStyle(fontSize: 18.sp),
                 ),
-              ),
-              SizedBox(width: 6.w),
-              Icon(
-                Icons.keyboard_arrow_down,
-                size: 16.r,
-                color: AppColors.textHint,
-              ),
-            ],
+                SizedBox(width: 4.w),
+                Text(
+                  formState.selectedCountry.dialCode,
+                  style: AppTextStyles.inputText.copyWith(
+                    color: AppColors.textBody,
+                  ),
+                ),
+                SizedBox(width: 6.w),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 16.r,
+                  color: AppColors.textHint,
+                ),
+              ],
+            ),
           ),
           SizedBox(width: 8.w),
-          // Vertical divider
+
           Container(width: 1.w, height: 24.h, color: AppColors.border),
           SizedBox(width: 12.w),
-          // Phone number input
+
           Expanded(
             child: TextField(
               controller: controller,
@@ -278,6 +229,12 @@ class _PhoneField extends StatelessWidget {
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
+                enabledBorder: OutlineInputBorder(borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(borderSide: BorderSide.none),
+                errorBorder: OutlineInputBorder(borderSide: BorderSide.none),
+                focusedErrorBorder: OutlineInputBorder(
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
@@ -288,10 +245,6 @@ class _PhoneField extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Gender selector
-// Figma: two radio circles 18×18 — "Male" | "Female" | "(Optional)"
-// ─────────────────────────────────────────────────────────────────────────────
 class _GenderSelector extends StatelessWidget {
   final String? selected;
   final ValueChanged<String> onSelected;
@@ -316,7 +269,10 @@ class _GenderSelector extends StatelessWidget {
           onSelected: onSelected,
         ),
         SizedBox(width: 8.w),
-        Text('auth.enter_details.optional'.tr(), style: AppTextStyles.bodyLarge),
+        Text(
+          'auth.enter_details.optional'.tr(),
+          style: AppTextStyles.bodyLarge,
+        ),
       ],
     );
   }
@@ -348,8 +304,7 @@ class _GenderOption extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color:
-                    isSelected ? AppColors.primary : AppColors.border,
+                color: isSelected ? AppColors.primary : AppColors.border,
                 width: isSelected ? 5.w : 1.5.w,
               ),
               color: AppColors.background,
@@ -363,10 +318,6 @@ class _GenderOption extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Offers checkbox
-// Figma: "Yes, I love to receive offers and discounts" 14sp
-// ─────────────────────────────────────────────────────────────────────────────
 class _OffersRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool?> onChanged;
@@ -384,7 +335,8 @@ class _OffersRow extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4.r)),
+              borderRadius: BorderRadius.circular(4.r),
+            ),
             activeColor: AppColors.primary,
             side: BorderSide(color: AppColors.border, width: 1.5.w),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

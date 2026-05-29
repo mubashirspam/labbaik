@@ -87,7 +87,7 @@ class _Logo extends StatelessWidget {
         child: SvgPicture.asset(
           'assets/icons/Logo.svg',
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => _LogoFallback(),
+          errorBuilder: (_, _, _) => _LogoFallback(),
         ),
       ),
     );

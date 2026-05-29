@@ -1,60 +1,50 @@
 import '../../../../core/network/api_response.dart';
-import '../../domain/entities/user.dart';
+
+
 
 class AuthState {
-  final User? currentUser;
-  final ApiResponse<User> loginResponse;
-  final ApiResponse<User> registerResponse;
+  final bool rememberMe;
+  final bool isLoggedIn;
+  final (String, String)? rememberMeCredentials;
   final ApiResponse<void> logoutResponse;
-  final ApiResponse<User> profileUpdateResponse;
   final ApiResponse<void> passwordChangeResponse;
 
   const AuthState({
-    this.currentUser,
-    required this.loginResponse,
-    required this.registerResponse,
+    this.rememberMe = false,
+    this.rememberMeCredentials,
+    this.isLoggedIn = false,
     required this.logoutResponse,
-    required this.profileUpdateResponse,
     required this.passwordChangeResponse,
   });
 
   factory AuthState.initial() {
     return AuthState(
-      currentUser: null,
-      loginResponse: ApiResponse.initial(),
-      registerResponse: ApiResponse.initial(),
+      rememberMeCredentials: null,
+      isLoggedIn: false,
+      rememberMe: false,
       logoutResponse: ApiResponse.initial(),
-      profileUpdateResponse: ApiResponse.initial(),
       passwordChangeResponse: ApiResponse.initial(),
     );
   }
 
   AuthState copyWith({
-    User? currentUser,
-    bool clearUser = false,
-    ApiResponse<User>? loginResponse,
-    ApiResponse<User>? registerResponse,
+    bool? isLoggedIn,
+    bool? rememberMe,
+    (String, String)? rememberMeCredentials,
     ApiResponse<void>? logoutResponse,
-    ApiResponse<User>? profileUpdateResponse,
     ApiResponse<void>? passwordChangeResponse,
   }) {
     return AuthState(
-      currentUser: clearUser ? null : (currentUser ?? this.currentUser),
-      loginResponse: loginResponse ?? this.loginResponse,
-      registerResponse: registerResponse ?? this.registerResponse,
+      isLoggedIn: isLoggedIn ?? this.isLoggedIn,
+      rememberMe: rememberMe ?? this.rememberMe,
+      rememberMeCredentials: rememberMeCredentials ?? this.rememberMeCredentials,
       logoutResponse: logoutResponse ?? this.logoutResponse,
-      profileUpdateResponse:
-          profileUpdateResponse ?? this.profileUpdateResponse,
-      passwordChangeResponse:
-          passwordChangeResponse ?? this.passwordChangeResponse,
+      passwordChangeResponse: passwordChangeResponse ?? this.passwordChangeResponse,
     );
   }
 
-  bool get isAuthenticated => currentUser != null;
+  bool get isAuthenticated => isLoggedIn;
   bool get isLoading =>
-      loginResponse.isLoading ||
-      registerResponse.isLoading ||
       logoutResponse.isLoading ||
-      profileUpdateResponse.isLoading ||
       passwordChangeResponse.isLoading;
 }

@@ -46,7 +46,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
     setState(() => _isLoading = true);
 
     final response = await ref
-        .read(authNotifierProvider)
+        .read(authNotifierProvider.notifier)
         .resetPassword(token: widget.token, newPassword: _passwordCtrl.text);
 
     if (!mounted) return;

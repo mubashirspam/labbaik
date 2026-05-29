@@ -13,13 +13,13 @@ abstract class AppSpacing {
   // ─────────────────────────────────────────
   //  Base scale (from Figma measurements)
   // ─────────────────────────────────────────
-  static double get xxs => 4.w;   // 4px
-  static double get xs  => 6.w;   // 6px  — dot size, small gaps
-  static double get sm  => 8.w;   // 8px
-  static double get md  => 16.w;  // 16px — standard horizontal padding
-  static double get lg  => 20.w;  // 20px — screen edge padding (left: 20)
-  static double get xl  => 24.w;  // 24px — section gaps
-  static double get xxl => 32.w;  // 32px — large section spacing
+  static double get xxs => 4.w; // 4px
+  static double get xs => 6.w; // 6px  — dot size, small gaps
+  static double get sm => 8.w; // 8px
+  static double get md => 16.w; // 16px — standard horizontal padding
+  static double get lg => 20.w; // 20px — screen edge padding (left: 20)
+  static double get xl => 24.w; // 24px — section gaps
+  static double get xxl => 32.w; // 32px — large section spacing
   static double get xxxl => 48.w; // 48px — very large gaps
 
   // ─────────────────────────────────────────
@@ -71,25 +71,25 @@ abstract class AppSpacing {
   // ─────────────────────────────────────────
   //  Icon sizes
   // ─────────────────────────────────────────
-  static double get iconXs  => 16.r;
-  static double get iconSm  => 20.r;
-  static double get iconMd  => 24.r;
-  static double get iconLg  => 32.r;
-  static double get iconXl  => 48.r;
+  static double get iconXs => 16.r;
+  static double get iconSm => 20.r;
+  static double get iconMd => 24.r;
+  static double get iconLg => 32.r;
+  static double get iconXl => 48.r;
 
   // ─────────────────────────────────────────
   //  Logo sizes (from Figma: Logo frame 205×148)
   // ─────────────────────────────────────────
-  static double get logoWidth  => 180.w;
+  static double get logoWidth => 180.w;
   static double get logoHeight => 130.h;
 
   // ─────────────────────────────────────────
   //  Elevation / Shadow
   // ─────────────────────────────────────────
-  static double get elevationNone  => 0;
-  static double get elevationLow   => 2;
-  static double get elevationMid   => 4;
-  static double get elevationHigh  => 8;
+  static double get elevationNone => 0;
+  static double get elevationLow => 2;
+  static double get elevationMid => 4;
+  static double get elevationHigh => 8;
 
   // ─────────────────────────────────────────
   //  Vertical spacing helpers (common gaps from Figma)

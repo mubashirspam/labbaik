@@ -3,12 +3,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:permission_handler/permission_handler.dart';
 import 'package:labbaik/core/router/route_path.dart';
 import 'package:labbaik/core/theme/theme.dart';
 
-class LocationPermissionScreen extends StatelessWidget {
+class LocationPermissionScreen extends StatefulWidget {
   const LocationPermissionScreen({super.key});
+
+  @override
+  State<LocationPermissionScreen> createState() =>
+      _LocationPermissionScreenState();
+}
+
+class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
+  bool _isRequesting = false;
+
+  Future<void> _requestLocationPermission() async {
+    if (_isRequesting) return;
+    setState(() => _isRequesting = true);
+
+    final status = await Permission.locationWhenInUse.request();
+
+    if (!mounted) return;
+    setState(() => _isRequesting = false);
+
+    if (status.isPermanentlyDenied) {
+      await openAppSettings();
+      return;
+    }
+
+    context.go(RoutePath.loginHome);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +52,7 @@ class LocationPermissionScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
-                    onPressed: () {
-                      context.go(RoutePath.onboarding);
-                    },
+                    onPressed: () => context.go(RoutePath.loginHome),
                     child: Text("common.skip".tr()),
                   ),
                 ],
@@ -62,16 +85,23 @@ class LocationPermissionScreen extends StatelessWidget {
                 width: double.infinity,
                 height: AppSpacing.buttonHeight,
                 child: ElevatedButton(
-                  onPressed: () {
-                    // TODO: Implement location permission logic
-                    context.go(RoutePath.loginHome);
-                  },
-                  child: Text(
-                    'auth.permission.location_enable'.tr(),
-                    style: AppTextStyles.buttonPrimary,
-                  ),
+                  onPressed: _isRequesting ? null : _requestLocationPermission,
+                  child: _isRequesting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          'auth.permission.location_enable'.tr(),
+                          style: AppTextStyles.buttonPrimary,
+                        ),
                 ),
               ),
+              SizedBox(height: 15.h),
             ],
           ),
         ),
