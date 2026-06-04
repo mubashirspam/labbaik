@@ -1,5 +1,3 @@
-
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_response.dart';
 import '../../../../core/network/api_error.dart';
@@ -39,15 +37,11 @@ class AuthNotifier extends Notifier<AuthState> {
 
     await _tokenStorage.deleteTokens();
 
-
     state = state.copyWith(
-      
       isLoggedIn: false,
       logoutResponse: ApiResponse.completed(null),
     );
   }
-
-
 
   Future<void> changePassword({
     required String oldPassword,
@@ -60,26 +54,23 @@ class AuthNotifier extends Notifier<AuthState> {
       newPassword: newPassword,
     );
 
-    state = state.copyWith(
-     
-      passwordChangeResponse: response,
-    );
+    state = state.copyWith(passwordChangeResponse: response);
 
     if (response.isError) {
       throw Exception(response.error?.message ?? 'Password change failed');
     }
   }
 
-  Future<ApiResponse<void>> forgotPassword(String email) async {
+  Future<ApiResponse<String>> forgotPassword(String email) async {
     return await _authRepository.forgotPassword(email);
   }
 
   Future<ApiResponse<void>> resetPassword({
-    required String token,
+    required String userId,
     required String newPassword,
   }) async {
     return await _authRepository.resetPassword(
-      token: token,
+      userId: userId,
       newPassword: newPassword,
     );
   }
@@ -106,8 +97,6 @@ final authProvider = authNotifierProvider;
 
 final authStateProvider = authNotifierProvider;
 
-
-
 final isAuthenticatedProvider = Provider((ref) {
   return ref.watch(authNotifierProvider).isAuthenticated;
 });
@@ -119,5 +108,3 @@ final isLoadingProvider = Provider((ref) {
 final logoutResponseProvider = Provider((ref) {
   return ref.watch(authNotifierProvider).logoutResponse;
 });
-
-

@@ -58,9 +58,10 @@
     },
     "forgot": {
       "title": "Forgot Password?",
-      "subtitle": "Select which contact details should we use to reset your password.",
+      "subtitle": "Enter your registered email to reset your password",
       "email_hint": "Email address",
-      "btn": "Send Reset Code"
+      "btn": "Send Reset Code",
+      "otp_sent": "OTP sent to {email}"
     },
     "otp": {
       "title": "Enter Verification Code",
@@ -77,6 +78,8 @@
       "hint_8_chars": "At least 8 characters",
       "hint_number": "At least 1 number",
       "hint_upper_special": "At least 1 upper case and 1 special character",
+      "hint_upper_case": "At least 1 upper case letter",
+      "hint_special_char": "At least 1 special character (!@#$&*~^%)",
       "btn": "Confirm"
     },
     "password_success": {

@@ -5,9 +5,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:labbaik/core/theme/theme.dart';
+import 'package:labbaik/core/utils/validators.dart';
 import 'package:labbaik/core/widgets/app_button.dart';
+import 'package:labbaik/core/widgets/app_text_field.dart';
 
 import '../../../../core/router/route_path.dart';
+import '../providers/auth_provider.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -18,8 +21,47 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit() async {
-    context.push(RoutePath.otp);
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    final email = _emailController.text.trim();
+    final response = await ref
+        .read(authNotifierProvider.notifier)
+        .forgotPassword(email);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (response.isCompleted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('auth.forgot.otp_sent'.tr(namedArgs: {'email': email})),
+          backgroundColor: AppColors.primary,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      final userId = response.data ?? '';
+      context.push('${RoutePath.otp}?email=${Uri.encodeComponent(email)}&flow=forgot&userId=${Uri.encodeComponent(userId)}');
+    } else if (response.isError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(response.error?.message ?? 'Failed to send reset email. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   @override
@@ -27,48 +69,59 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenH),
+        child: Form(
+          key: _formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(height: 22.h),
-              InkWell(
-                onTap: () => context.pop(),
-                borderRadius: BorderRadius.circular(8.r),
-                child: SvgPicture.asset("assets/icons/Back.svg"),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenH),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 22.h),
+                      InkWell(
+                        onTap: () => context.pop(),
+                        borderRadius: BorderRadius.circular(8.r),
+                        child: SvgPicture.asset("assets/icons/Back.svg"),
+                      ),
+
+                      SizedBox(height: AppSpacing.contentSpacing),
+
+                      SvgPicture.asset(width: 80.w, "assets/icons/Logo.svg"),
+
+                      SizedBox(height: AppSpacing.contentSpacing),
+
+                      Text(
+                        'auth.forgot.title'.tr(),
+                        style: AppTextStyles.heading1,
+                      ),
+
+                      SizedBox(height: 8.h),
+
+                      Text(
+                        'auth.forgot.subtitle'.tr(),
+                        style: AppTextStyles.bodyLarge,
+                      ),
+
+                      SizedBox(height: 32.h),
+                      Text("Email", style: AppTextStyles.titleLarge),
+                      SizedBox(height: 15.h),
+                      AppTextField(
+                        controller: _emailController,
+                        hint: 'Enter your email',
+                        keyboardType: TextInputType.emailAddress,
+                        validator: Validators.emailOrPhone,
+                        textInputAction: TextInputAction.done,
+                      ),
+
+                      SizedBox(height: 24.h),
+                    ],
+                  ),
+                ),
               ),
-
-              SizedBox(height: AppSpacing.contentSpacing),
-
-              SvgPicture.asset(width: 80.w, "assets/icons/Logo.svg"),
-
-              SizedBox(height: AppSpacing.contentSpacing),
-
-              Text('auth.forgot.title'.tr(), style: AppTextStyles.heading1),
-
-              SizedBox(height: 8.h),
-
-              Text('auth.forgot.subtitle'.tr(), style: AppTextStyles.bodyLarge),
-
-              SizedBox(height: 32.h),
-              _ContactMethodCard(
-                iconAsset: 'assets/icons/gmail.svg',
-                method: 'via Email',
-                contact: 'thedar********@gmail.com',
-                onTap: () {},
-              ),
-
-              SizedBox(height: 16.h),
-              _ContactMethodCard(
-                iconAsset: 'assets/icons/whatsapp.svg',
-                method: 'via WhatsApp',
-                contact: '+968  98***  ***21',
-                onTap: () {},
-              ),
-
-              SizedBox(height: 24.h),
               Container(
+                margin: EdgeInsets.symmetric(horizontal: AppSpacing.screenH),
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
                 decoration: ShapeDecoration(
@@ -93,7 +146,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       ),
                       TextSpan(
                         text:
-                            ' We can\'t seem to find the right whatsapp number address for you, resend the whatsapp that you have registered',
+                            'Use the email associated with your account to reset your password',
                         style: AppTextStyles.bodySmall.copyWith(
                           color: AppColors.textHeading,
                           fontWeight: FontWeight.w500,
@@ -107,71 +160,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
               SizedBox(height: 24.h),
 
-              AppButton(label: 'common.continue'.tr(), onPressed: _submit),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenH),
+                child: AppButton(
+                  label: 'common.continue'.tr(),
+                  onPressed: _isLoading ? null : _submit,
+                  isLoading: _isLoading,
+                ),
+              ),
 
               SizedBox(height: AppSpacing.screenBottom),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ContactMethodCard extends StatelessWidget {
-  final String iconAsset;
-  final String method;
-  final String contact;
-  final VoidCallback onTap;
-
-  const _ContactMethodCard({
-    required this.iconAsset,
-    required this.method,
-    required this.contact,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10.r),
-      child: Container(
-        width: double.infinity,
-        height: 76.h,
-        padding: EdgeInsets.symmetric(horizontal: 25.w, vertical: 16.h),
-        decoration: ShapeDecoration(
-          color: AppColors.inputBackground,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.r),
-          ),
-        ),
-        child: Row(
-          children: [
-            SvgPicture.asset(iconAsset, width: 26.r, height: 26.r),
-            SizedBox(width: 25.w),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    method,
-                    style: AppTextStyles.bodyLarge.copyWith(
-                      color: AppColors.textBody,
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    contact,
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: AppColors.textHeading,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

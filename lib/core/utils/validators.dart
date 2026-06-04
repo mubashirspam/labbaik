@@ -38,13 +38,25 @@ class Validators {
         return null;
       };
 
-  static String? phone(String? value) {
-    if (value == null || value.trim().isEmpty) return null;
-    if (!RegExp(r'^\d{7,15}$').hasMatch(value.trim())) {
-      return 'Enter a valid phone number.';
+    static String? phone(String? value) {
+      if (value == null || value.trim().isEmpty) return null;
+      if (!RegExp(r'^\d{7,15}$').hasMatch(value.trim())) {
+        return 'Enter a valid phone number.';
+      }
+      return null;
     }
-    return null;
-  }
+    
+    static String? emailOrPhone(String? value) {
+      if (value == null || value.trim().isEmpty) return null;
+      if (email(value) == null || phone(value) == null) {
+        return null;
+      }
+      return 'Enter a valid email or phone number.';
+    }
+    
+
+
+
 
   static String? Function(String?) combine(
     List<String? Function(String?)> validators,

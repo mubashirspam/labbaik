@@ -12,9 +12,9 @@ import 'package:labbaik/core/widgets/app_text_field.dart';
 import 'package:labbaik/features/auth/auth.dart';
 
 class NewPasswordScreen extends ConsumerStatefulWidget {
-  final String token;
+  final String userId;
 
-  const NewPasswordScreen({super.key, required this.token});
+  const NewPasswordScreen({super.key, required this.userId});
 
   @override
   ConsumerState<NewPasswordScreen> createState() => _NewPasswordScreenState();
@@ -37,9 +37,8 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
 
   bool get _has8Chars => _passwordCtrl.text.length >= 8;
   bool get _hasNumber => RegExp(r'\d').hasMatch(_passwordCtrl.text);
-  bool get _hasUpperAndSpecial =>
-      RegExp(r'[A-Z]').hasMatch(_passwordCtrl.text) &&
-      RegExp(r'[!@#\$&*~^%]').hasMatch(_passwordCtrl.text);
+  bool get _hasUpperCase => RegExp(r'[A-Z]').hasMatch(_passwordCtrl.text);
+  bool get _hasSpecialChar => RegExp(r'[!@#\$&*~^%]').hasMatch(_passwordCtrl.text);
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -47,7 +46,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
 
     final response = await ref
         .read(authNotifierProvider.notifier)
-        .resetPassword(token: widget.token, newPassword: _passwordCtrl.text);
+        .resetPassword(userId: widget.userId, newPassword: _passwordCtrl.text);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -134,7 +133,8 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                       _PasswordHints(
                         has8Chars: _has8Chars,
                         hasNumber: _hasNumber,
-                        hasUpperAndSpecial: _hasUpperAndSpecial,
+                        hasUpperCase: _hasUpperCase,
+                        hasSpecialChar: _hasSpecialChar,
                       ),
                     ],
                   ),
@@ -180,12 +180,14 @@ class _EyeToggle extends StatelessWidget {
 class _PasswordHints extends StatelessWidget {
   final bool has8Chars;
   final bool hasNumber;
-  final bool hasUpperAndSpecial;
+  final bool hasUpperCase;
+  final bool hasSpecialChar;
 
   const _PasswordHints({
     required this.has8Chars,
     required this.hasNumber,
-    required this.hasUpperAndSpecial,
+    required this.hasUpperCase,
+    required this.hasSpecialChar,
   });
 
   @override
@@ -196,14 +198,8 @@ class _PasswordHints extends StatelessWidget {
       children: [
         _HintRow(label: 'auth.new_password.hint_8_chars'.tr(), met: has8Chars),
         _HintRow(label: 'auth.new_password.hint_number'.tr(), met: hasNumber),
-        _HintRow(
-          label: 'auth.new_password.hint_upper_special'.tr(),
-          met: hasUpperAndSpecial,
-        ),
-        _HintRow(
-          label: 'auth.new_password.hint_upper_special'.tr(),
-          met: hasUpperAndSpecial,
-        ),
+        _HintRow(label: 'auth.new_password.hint_upper_case'.tr(), met: hasUpperCase),
+        _HintRow(label: 'auth.new_password.hint_special_char'.tr(), met: hasSpecialChar),
       ],
     );
   }
@@ -229,7 +225,7 @@ class _HintRow extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.bodyLarge.copyWith(
-              color: AppColors.textBody,
+              color: met ? AppColors.success : AppColors.textBody,
               fontSize: 12.sp,
             ),
           ),

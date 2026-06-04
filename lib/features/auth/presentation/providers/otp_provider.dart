@@ -1,61 +1,60 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_response.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import 'auth_provider.dart';
 
-/// Manages the OTP resend countdown timer.
-/// Lives in the OTP screen and is auto-disposed when the screen is popped.
-class OtpTimerNotifier extends ChangeNotifier {
+/// Countdown timer for OTP resend. State is the remaining seconds.
+/// Auto-disposed when OTP screen is popped.
+class OtpTimerNotifier extends Notifier<int> {
   static const int _initialSeconds = 60;
-
   Timer? _timer;
-  int _seconds = _initialSeconds;
 
-  int get seconds => _seconds;
-  bool get canResend => _seconds == 0;
+  @override
+  int build() {
+    ref.onDispose(() => _timer?.cancel());
+    _startTimer(_initialSeconds);
+    return _initialSeconds;
+  }
 
-  void start() {
+  bool get canResend => state == 0;
+
+  void start() => _startTimer(_initialSeconds);
+
+  void reset() => _startTimer(_initialSeconds);
+
+  void _startTimer(int seconds) {
     _timer?.cancel();
-    _seconds = _initialSeconds;
-    notifyListeners();
+    state = seconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_seconds > 0) {
-        _seconds--;
-        notifyListeners();
+      if (state > 0) {
+        state--;
       } else {
         _timer?.cancel();
       }
     });
   }
-
-  void reset() => start();
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 }
 
 /// Auto-disposed so timer cleans up when OTP screen is popped.
-final otpTimerProvider = Provider.autoDispose<OtpTimerNotifier>((ref) {
-  final notifier = OtpTimerNotifier();
-  notifier.start();
-  ref.onDispose(notifier.dispose);
-  return notifier;
-});
+final otpTimerProvider =
+    NotifierProvider.autoDispose<OtpTimerNotifier, int>(OtpTimerNotifier.new);
 
 // ── OTP verification state ──────────────────────────────────────────────────
 
 class OtpState {
   final String otp;
+  final String email;
+  final String flow;
+  final String userId;
   final ApiResponse<bool> verifyResponse;
   final ApiResponse<void> resendResponse;
 
   OtpState({
     this.otp = '',
+    this.email = '',
+    this.flow = 'verify',
+    this.userId = '',
     ApiResponse<bool>? verifyResponse,
     ApiResponse<void>? resendResponse,
   })  : verifyResponse = verifyResponse ?? ApiResponse.initial(),
@@ -63,11 +62,17 @@ class OtpState {
 
   OtpState copyWith({
     String? otp,
+    String? email,
+    String? flow,
+    String? userId,
     ApiResponse<bool>? verifyResponse,
     ApiResponse<void>? resendResponse,
   }) {
     return OtpState(
       otp: otp ?? this.otp,
+      email: email ?? this.email,
+      flow: flow ?? this.flow,
+      userId: userId ?? this.userId,
       verifyResponse: verifyResponse ?? this.verifyResponse,
       resendResponse: resendResponse ?? this.resendResponse,
     );
@@ -79,6 +84,10 @@ class OtpState {
 class OtpNotifier extends Notifier<OtpState> {
   @override
   OtpState build() => OtpState();
+
+  void init(String email, String flow, {String userId = ''}) {
+    state = state.copyWith(email: email, flow: flow, userId: userId);
+  }
 
   void setOtp(String value) {
     state = state.copyWith(otp: value);
@@ -101,9 +110,26 @@ class OtpNotifier extends Notifier<OtpState> {
 
   Future<void> resend() async {
     state = state.copyWith(resendResponse: ApiResponse.loading());
-    final response =
-        await ref.read(authRepositoryProvider).resendVerificationEmail();
-    state = state.copyWith(resendResponse: response);
+
+    if (state.flow == 'forgot') {
+      final response = await ref
+          .read(authNotifierProvider.notifier)
+          .forgotPassword(state.email);
+      state = state.copyWith(
+        resendResponse: ApiResponse.completed(null),
+        userId: response.data ?? state.userId,
+      );
+      if (response.isError) {
+        state = state.copyWith(
+          resendResponse: ApiResponse.error(response.error!),
+        );
+      }
+    } else {
+      final response = await ref
+          .read(authRepositoryProvider)
+          .resendVerificationEmail();
+      state = state.copyWith(resendResponse: response);
+    }
   }
 }
 

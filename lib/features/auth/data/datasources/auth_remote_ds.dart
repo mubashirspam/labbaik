@@ -1,4 +1,4 @@
-import 'dart:developer';
+
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,10 +24,10 @@ abstract class AuthRemoteDataSource {
     required String email,
   });
 
-  Future<void> forgotPassword(String email);
+  Future<String> forgotPassword(String email);
 
   Future<void> resetPassword({
-    required String token,
+    required String userId,
     required String newPassword,
   });
 
@@ -144,12 +144,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> forgotPassword(String email) async {
+  Future<String> forgotPassword(String email) async {
     try {
-      await _dioClient.post(
+      final response = await _dioClient.post(
         ApiEndpoints.forgotPassword,
-        data: {'email': email},
+        data: {'user_email': email},
       );
+     
+      final userId = response.data['responses']['_id'] as String;
+      return userId;
     } on DioException catch (e) {
       throw ApiErrorHandler.handleDioException(e);
     }
@@ -157,13 +160,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> resetPassword({
-    required String token,
+    required String userId,
     required String newPassword,
   }) async {
     try {
       await _dioClient.post(
-        ApiEndpoints.resetPassword,
-        data: {'token': token, 'password': newPassword},
+        ApiEndpoints.resetPassword(userId),
+        data: {"password": newPassword, "user_type": "user"},
       );
     } on DioException catch (e) {
       throw ApiErrorHandler.handleDioException(e);
@@ -219,6 +222,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         ApiEndpoints.verifyOtp,
         data: {"otp": otp, "user_id": userId},
       );
+     
 
       return response.statusCode == 200;
     } on DioException catch (e) {

@@ -123,10 +123,11 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<ApiResponse<void>> forgotPassword(String email) async {
+  Future<ApiResponse<String>> forgotPassword(String email) async {
     try {
-      await _remoteDataSource.forgotPassword(email);
-      return ApiResponse.completed(null);
+      final userId = await _remoteDataSource.forgotPassword(email);
+      await _tokenStorage.saveUserId(userId);
+      return ApiResponse.completed(userId);
     } on NetworkException catch (e) {
       return ApiResponse.error(ApiError.network(e.message));
     } catch (e) {
@@ -136,12 +137,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<ApiResponse<void>> resetPassword({
-    required String token,
+    required String userId,
     required String newPassword,
   }) async {
     try {
       await _remoteDataSource.resetPassword(
-        token: token,
+        userId: userId,
         newPassword: newPassword,
       );
       return ApiResponse.completed(null);

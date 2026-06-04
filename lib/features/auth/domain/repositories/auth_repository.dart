@@ -16,10 +16,10 @@ abstract class AuthRepository {
 
   Future<ApiResponse<User>> getCurrentUser();
 
-  Future<ApiResponse<void>> forgotPassword(String email);
+  Future<ApiResponse<String>> forgotPassword(String email);
 
   Future<ApiResponse<void>> resetPassword({
-    required String token,
+    required String userId,
     required String newPassword,
   });
 

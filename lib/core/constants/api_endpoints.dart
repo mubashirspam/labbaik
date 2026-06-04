@@ -8,7 +8,8 @@ abstract class ApiEndpoints {
   static String getUserById(String userId) => '/api/user/getUserById/$userId';
   static String get refreshToken => '/auth/refresh';
   static String get forgotPassword => '/api/user/forgotPassword';
-  static String get resetPassword => '/api/user/resetPassword';
+  static String resetPassword(String userId) =>
+      '/api/user/new-password/$userId';
   static String get updateUserProfile => '/api/user/updateUserProfile';
   static String get updateProfile =>
       '/api/user/updateUserProfile'; // Alias for updateUserProfile

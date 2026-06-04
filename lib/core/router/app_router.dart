@@ -69,7 +69,8 @@ final appRouter = GoRouter(
       pageBuilder: (_, state) {
         final email = state.uri.queryParameters['email'] ?? '';
         final flow = state.uri.queryParameters['flow'] ?? 'verify';
-        return _slidePage(OtpScreen(email: email, flow: flow));
+        final userId = state.uri.queryParameters['userId'] ?? '';
+        return _slidePage(OtpScreen(email: email, flow: flow, userId: userId));
       },
     ),
 
@@ -77,8 +78,8 @@ final appRouter = GoRouter(
       path: RoutePath.newPassword,
       name: 'newPassword',
       pageBuilder: (_, state) {
-        final token = state.uri.queryParameters['token'] ?? '';
-        return _slidePage(NewPasswordScreen(token: token));
+        final userId = state.uri.queryParameters['userId'] ?? '';
+        return _slidePage(NewPasswordScreen(userId: userId));
       },
     ),
 
