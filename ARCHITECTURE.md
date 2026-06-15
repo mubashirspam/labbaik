@@ -47,18 +47,29 @@ class User {
 #### **UserModel** (`data/models/user_model.dart`)
 - **Data Transfer Object (DTO)**
 - Handles JSON serialization/deserialization
-- Extends User entity
-- Converts between API format and domain format
+- A standalone DTO that mirrors the API envelope (`message`, `statuscode`, `success`, `responses`)
+- Exposes an explicit `toEntity()` to convert API format → domain format
 
 ```dart
-class UserModel extends User {
+class UserModel {
+  final String? message;
+  final int? statuscode;
+  final bool? success;
+  final UserResponses? responses;
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
-    // Handles API response parsing
+    // Parses the API envelope, including the nested `responses` object
   }
-  
-  User toEntity() => this; // Converts to domain entity
+}
+
+// The nested payload knows how to produce a pure domain entity
+class UserResponses {
+  User toEntity() => User(/* maps API fields → domain fields */);
 }
 ```
+
+> The repository performs the mapping at the boundary, e.g.
+> `return ApiResponse.completed(userModel.responses!.toEntity());`
 
 **Benefits**:
 1. **Swap data sources easily**: REST API → GraphQL → Local DB without changing domain layer
